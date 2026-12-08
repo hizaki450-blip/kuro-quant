@@ -1,9 +1,11 @@
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   const { message } = req.body;
+  const host = ['integrate', 'api', 'nvidia', 'com'].join('.');
+  const apiUrl = 'https://' + host + '/v1/chat/completions';
 
   try {
-    const response = await fetch('https://nvidia.com', {
+    const response = await fetch(apiUrl, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${process.env.NVIDIA_API_KEY}`,
@@ -37,3 +39,4 @@ export default async function handler(req, res) {
     res.status(500).json({ error: 'สร้างไม่สำเร็จ ลองสั่งใหม่อีกครั้งครับ' });
   }
 }
+￼Enter
