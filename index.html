@@ -1,134 +1,1226 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="th" class="dark">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>KURO QUANT AI</title>
-  <script src="https://unpkg.com"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KURO QUANT AI — Quantitative Indicator Builder</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: -apple-system, sans-serif; background: #131722; color: #d1d4dc; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
-    .top-bar { height: 46px; background: #131722; border-bottom: 1px solid #2a2e39; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; }
-    .quant-btn { background: #1e222d; color: #e0e3eb; border: 1px solid #363a45; border-radius: 6px; padding: 6px 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
-    .quant-btn.active { border-color: #2962ff; background: #1b2640; color: #fff; }
-    .chart-wrapper { position: relative; flex: 1; width: 100%; }
-    #chart { width: 100%; height: 100%; }
-    .symbol-overlay { position: absolute; top: 10px; left: 12px; z-index: 5; pointer-events: none; }
-    .symbol-title { font-size: 14px; font-weight: 700; color: #d1d4dc; }
-    .ohlc-info { font-size: 12px; margin-top: 3px; color: #787b86; }
-    .ohlc-val { color: #089981; font-weight: 600; }
-    #quant-drawer { position: absolute; bottom: 52px; left: 0; right: 0; background: rgba(24, 28, 39, 0.97); border-top: 1px solid #2a2e39; border-radius: 14px 14px 0 0; padding: 12px; z-index: 20; display: none; flex-direction: column; max-height: 55vh; }
-    #quant-drawer.open { display: flex; }
-    .drawer-header { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 13px; font-weight: bold; color: #fff; }
-    #ai-log { flex: 1; overflow-y: auto; font-size: 13px; line-height: 1.5; margin-bottom: 8px; color: #b2b5be; }
-    .pine-box { background: #131722; border: 1px solid #2a2e39; border-radius: 6px; padding: 8px; margin-top: 6px; }
-    .copy-pine { background: #2962ff; color: #fff; border: none; border-radius: 5px; padding: 6px 10px; font-size: 12px; margin-top: 6px; }
-    .prompt-row { display: flex; gap: 6px; }
-    .prompt-row input { flex: 1; background: #131722; border: 1px solid #363a45; color: #fff; border-radius: 8px; padding: 10px; font-size: 15px; }
-    .prompt-row button { background: #2962ff; color: #fff; border: none; border-radius: 8px; padding: 0 16px; font-weight: bold; }
-    .bottom-bar { height: 52px; background: #131722; border-top: 1px solid #2a2e39; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; z-index: 25; }
-    select { background: transparent; color: #fff; border: none; font-size: 14px; font-weight: 700; outline: none; }
-    select option { background: #1e222d; color: #fff; }
-    .trade-pill { background: #ffffff; color: #131722; border: none; border-radius: 8px; padding: 7px 16px; font-size: 13px; font-weight: 700; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #131722; color: #d1d4dc; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; overflow: hidden; overscroll-behavior: none; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: #131722; }
+    ::-webkit-scrollbar-thumb { background: #2a2e39; border-radius: 9999px; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .ai-drawer { transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease; }
+    .ai-drawer.closed { transform: translateY(105%); opacity: 0; pointer-events: none; }
+    .ai-drawer.open { transform: translateY(0); opacity: 1; pointer-events: auto; }
+    @keyframes pulseDot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.85); } }
+    .live-dot { animation: pulseDot 1.8s infinite ease-in-out; }
+    .spinner { border: 2px solid rgba(255, 255, 255, 0.2); border-top-color: #ffffff; border-radius: 50%; width: 14px; height: 14px; animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
   </style>
 </head>
-<body>
-  <div class="top-bar">
-    <button id="toggle-quant" class="quant-btn active" onclick="toggleDrawer()">✦ Kuro Quant</button>
-    <div style="font-size:12px; color:#089981;">● NVIDIA NIM</div>
-  </div>
-  <div class="chart-wrapper">
-    <div class="symbol-overlay">
-      <div class="symbol-title" id="chart-title">XAUUSD · 5m</div>
-      <div class="ohlc-info">C <span id="last-price" class="ohlc-val">--</span></div>
-    </div>
-    <div id="chart"></div>
-    <div id="quant-drawer" class="open">
-      <div class="drawer-header">
-        <span>✦ Kuro Quant Indicator</span>
-        <span onclick="toggleDrawer()">✕</span>
-      </div>
-      <div id="ai-log">ลองพิมพ์สั่ง: <b>"สร้างเส้น EMA 20 และจุด Buy/Sell"</b></div>
-      <div class="prompt-row">
-        <input id="ai-input" placeholder="พิมพ์คำสั่งให้ AI..." />
-        <button onclick="askQuant()">รัน</button>
-      </div>
-    </div>
-  </div>
-  <div class="bottom-bar">
-    <div style="display:flex; gap:10px;">
-      <select id="symbol-select" onchange="loadChartData()">
-        <option value="PAXGUSDT" data-label="XAUUSD">XAUUSD</option>
-        <option value="BTCUSDT" data-label="BTCUSD">BTCUSD</option>
-        <option value="ETHUSDT" data-label="ETHUSD">ETHUSD</option>
-      </select>
-      <select id="tf-select" onchange="loadChartData()">
-        <option value="5m" selected>5m</option>
-        <option value="15m">15m</option>
-        <option value="1h">1h</option>
-        <option value="4h">4h</option>
-      </select>
-    </div>
-    <button class="trade-pill" onclick="toggleDrawer()">✦ สั่ง AI</button>
-    <div style="font-size:16px; color:#787b86;" onclick="clearIndicators()">🗑</div>
-  </div>
-  <script>
-    const chartEl = document.getElementById('chart');
-    const chart = LightweightCharts.createChart(chartEl, {
-      layout: { background: { color: '#131722' }, textColor: '#787b86' },
-      grid: { vertLines: { color: '#1e222d' }, horzLines: { color: '#1e222d' } },
-      rightPriceScale: { borderColor: '#2a2e39' },
-      timeScale: { borderColor: '#2a2e39', timeVisible: true },
-      watermark: { visible: true, fontSize: 32, horzAlign: 'center', vertAlign: 'center', color: 'rgba(255,255,255,0.04)', text: 'XAUUSD · 5m' }
-    });
-    const candleSeries = chart.addCandlestickSeries({ upColor: '#089981', downColor: '#f23645', borderVisible: false, wickUpColor: '#089981', wickDownColor: '#f23645' });
-    let candleData = [], indicatorLines = [];
+<body class="flex flex-col h-screen w-screen bg-[#131722] text-[#d1d4dc] select-none">
 
-    function toggleDrawer() {
-      document.getElementById('quant-drawer').classList.toggle('open');
-      document.getElementById('toggle-quant').classList.toggle('active');
+  <header class="h-11 bg-[#131722] border-b border-[#2a2e39] px-3 flex items-center justify-between shrink-0 z-30">
+    <div class="flex items-center gap-2">
+      <div class="w-6 h-6 rounded-md bg-gradient-to-br from-[#2962ff] to-[#6366f1] flex items-center justify-center shadow-sm">
+        <span class="text-white font-bold text-xs tracking-tighter">K</span>
+      </div>
+      <span class="font-bold text-sm tracking-wide text-white">KURO QUANT <span class="text-[#2962ff]">AI</span></span>
+    </div>
+    <div class="flex items-center gap-2">
+      <div id="apiBadge" class="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#1e222d] border border-[#2a2e39] text-[10px] font-medium text-[#9ca3af]">
+        <span class="w-1.5 h-1.5 rounded-full bg-[#089981] live-dot"></span>
+        <span>NVIDIA NIM</span>
+      </div>
+      <button type="button" id="btnMenuDrawer" class="w-8 h-8 rounded-lg hover:bg-[#1e222d] flex items-center justify-center text-[#9ca3af] hover:text-white transition cursor-pointer">
+        <i class="fa-solid fa-bars text-sm pointer-events-none"></i>
+      </button>
+    </div>
+  </header>
+
+  <div class="h-10 bg-[#131722] border-b border-[#2a2e39] px-2.5 flex items-center justify-between shrink-0 z-20">
+    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+      <div class="relative">
+        <select id="symbolSelect" class="appearance-none bg-[#1e222d] hover:bg-[#2a2e39] text-white font-semibold text-xs pl-2.5 pr-6 py-1 rounded-md border border-[#2a2e39] focus:outline-none focus:border-[#2962ff] cursor-pointer">
+          <option value="XAUUSD" selected>XAUUSD</option>
+          <option value="BTCUSDT">BTCUSDT</option>
+          <option value="ETHUSDT">ETHUSDT</option>
+          <option value="SOLUSDT">SOLUSDT</option>
+          <option value="BNBUSDT">BNBUSDT</option>
+          <option value="EURUSD">EURUSD</option>
+          <option value="NAS100">NAS100</option>
+        </select>
+        <i class="fa-solid fa-chevron-down text-[9px] text-[#9ca3af] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KURO QUANT AI — Quantitative Indicator Builder</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #131722; color: #d1d4dc; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; overflow: hidden; overscroll-behavior: none; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: #131722; }
+    ::-webkit-scrollbar-thumb { background: #2a2e39; border-radius: 9999px; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .ai-drawer { transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease; }
+    .ai-drawer.closed { transform: translateY(105%); opacity: 0; pointer-events: none; }
+    .ai-drawer.open { transform: translateY(0); opacity: 1; pointer-events: auto; }
+    @keyframes pulseDot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.85); } }
+    .live-dot { animation: pulseDot 1.8s infinite ease-in-out; }
+    .spinner { border: 2px solid rgba(255, 255, 255, 0.2); border-top-color: #ffffff; border-radius: 50%; width: 14px; height: 14px; animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen bg-[#131722] text-[#d1d4dc] select-none">
+
+  <header class="h-11 bg-[#131722] border-b border-[#2a2e39] px-3 flex items-center justify-between shrink-0 z-30">
+    <div class="flex items-center gap-2">
+      <div class="w-6 h-6 rounded-md bg-gradient-to-br from-[#2962ff] to-[#6366f1] flex items-center justify-center shadow-sm">
+        <span class="text-white font-bold text-xs tracking-tighter">K</span>
+      </div>
+      <span class="font-bold text-sm tracking-wide text-white">KURO QUANT <span class="text-[#2962ff]">AI</span></span>
+    </div>
+    <div class="flex items-center gap-2">
+      <div id="apiBadge" class="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#1e222d] border border-[#2a2e39] text-[10px] font-medium text-[#9ca3af]">
+        <span class="w-1.5 h-1.5 rounded-full bg-[#089981] live-dot"></span>
+        <span>NVIDIA NIM</span>
+      </div>
+      <button type="button" id="btnMenuDrawer" class="w-8 h-8 rounded-lg hover:bg-[#1e222d] flex items-center justify-center text-[#9ca3af] hover:text-white transition cursor-pointer">
+        <i class="fa-solid fa-bars text-sm pointer-events-none"></i>
+      </button>
+    </div>
+  </header>
+
+  <div class="h-10 bg-[#131722] border-b border-[#2a2e39] px-2.5 flex items-center justify-between shrink-0 z-20">
+    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+      <div class="relative">
+        <select id="symbolSelect" class="appearance-none bg-[#1e222d] hover:bg-[#2a2e39] text-white font-semibold text-xs pl-2.5 pr-6 py-1 rounded-md border border-[#2a2e39] focus:outline-none focus:border-[#2962ff] cursor-pointer">
+          <option value="XAUUSD" selected>XAUUSD</option>
+          <option value="BTCUSDT">BTCUSDT</option>
+          <option value="ETHUSDT">ETHUSDT</option>
+          <option value="SOLUSDT">SOLUSDT</option>
+          <option value="BNBUSDT">BNBUSDT</option>
+          <option value="EURUSD">EURUSD</option>
+          <option value="NAS100">NAS100</option>
+        </select>
+        <i class="fa-solid fa-chevron-down text-[9px] text-[#9ca3af] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+      </div>
+      <div class="relative">
+        <select id="tfSelect" class="appearance-none bg-[#1e222d] hover:bg-[#2a2e39] text-[#d1d4dc] font-medium text-xs pl-2.5 pr-6 py-1 rounded-md border border-[#2a2e39] focus:outline-none focus:border-[#2962ff] cursor-pointer">
+          <option value="1m">1m</option>
+          <option value="5m" selected>5m</option>
+          <option value="15m">15m</option>
+          <option value="1h">1h</option>
+          <option value="4h">4h</option>
+          <option value="1D">1D</option>
+        </select>
+        <i class="fa-solid fa-chevron-down text-[9px] text-[#9ca3af] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+      </div>
+      <div class="h-4 w-[1px] bg-[#2a2e39] mx-0.5"></div>
+      <button type="button" id="btnChartType" class="w-7 h-7 rounded-md bg-[#1e222d] hover:bg-[#2a2e39] text-[#d1d4dc] flex items-center justify-center border border-[#2a2e39] transition cursor-pointer"><i class="fa-solid fa-chart-column text-xs pointer-events-none"></i></button>
+      <button type="button" id="btnToggleIndicators" class="px-2 h-7 rounded-md bg-[#1e222d] hover:bg-[#2a2e39] text-[#2962ff] font-mono font-bold text-xs flex items-center justify-center border border-[#2a2e39] transition cursor-pointer">fx</button>
+      <button type="button" id="btnBarReplay" class="px-2.5 h-7 rounded-md bg-[#1e222d] hover:bg-[#2a2e39] text-[#d1d4dc] hover:text-white font-medium text-xs flex items-center gap-1 border border-[#2a2e39] transition cursor-pointer"><i class="fa-solid fa-backward-step text-[11px] text-[#38bdf8] pointer-events-none"></i><span>Replay</span></button>
+      <button type="button" id="btnOpenProLib" class="px-2.5 h-7 rounded-md bg-gradient-to-r from-[#2962ff]/20 to-[#a855f7]/20 hover:from-[#2962ff]/30 hover:to-[#a855f7]/30 text-[#93c5fd] hover:text-white font-semibold text-xs flex items-center gap-1 border border-[#2962ff]/40 transition cursor-pointer"><i class="fa-solid fa-layer-group text-[11px] text-[#a855f7] pointer-events-none"></i><span>Pro Library</span></button>
+    </div>
+    <div class="flex items-center gap-1">
+      <button type="button" id="btnClearAllTop" class="w-8 h-8 rounded-md hover:bg-[#1e222d] active:bg-[#f23645]/20 text-[#9ca3af] hover:text-[#f23645] flex items-center justify-center transition cursor-pointer"><i class="fa-regular fa-trash-can text-xs pointer-events-none"></i></button>
+      <button type="button" id="btnRefreshData" class="w-8 h-8 rounded-md hover:bg-[#1e222d] text-[#9ca3af] hover:text-white flex items-center justify-center transition cursor-pointer"><i class="fa-solid fa-rotate-right text-xs pointer-events-none"></i></button>
+      <button type="button" id="btnFitChart" class="w-8 h-8 rounded-md hover:bg-[#1e222d] text-[#9ca3af] hover:text-white flex items-center justify-center transition cursor-pointer"><i class="fa-solid fa-expand text-xs pointer-events-none"></i></button>
+    </div>
+  </div>
+
+  <main class="relative flex-1 w-full flex flex-col overflow-hidden bg-[#131722]">
+    <div id="chartsWrapper" class="flex-1 w-full flex flex-col overflow-hidden relative">
+      <div id="mainChartWrapper" class="relative flex-[68] w-full min-h-[160px] border-b border-[#2a2e39]">
+        <div id="mainChartContainer" class="w-full h-full"></div>
+        <div id="chartLegend" class="absolute top-2 left-2.5 z-10 pointer-events-none flex flex-col gap-1 max-w-[86%]">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="w-3.5 h-3.5 rounded-full bg-[#f59e0b]/20 text-[#f59e0b] flex items-center justify-center text-[9px] font-bold"><i class="fa-solid fa-coins"></i></span>
+            <span id="legendSymbolTitle" class="text-white font-bold text-xs tracking-tight">XAUUSD · 5m</span>
+            <span id="feedStatusDot" class="w-1.5 h-1.5 rounded-full bg-[#089981] live-dot"></span>
+            <span id="feedSourceBadge" class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-[#089981]/15 text-[#089981] border border-[#089981]/30">BINANCE LIVE</span>
+          </div>
+          <div class="flex items-center gap-2 text-[11px] font-mono flex-wrap">
+            <span class="text-[#9ca3af]">O<span id="legendO" class="text-[#d1d4dc] ml-0.5">3,632.10</span></span>
+            <span class="text-[#9ca3af]">H<span id="legendH" class="text-[#d1d4dc] ml-0.5">3,641.50</span></span>
+            <span class="text-[#9ca3af]">L<span id="legendL" class="text-[#d1d4dc] ml-0.5">3,629.80</span></span>
+            <span class="text-[#9ca3af]">C<span id="legendC" class="text-[#089981] font-semibold ml-0.5">3,638.09</span></span>
+            <span id="legendChange" class="text-[#089981] text-[10px]">+5.99 (+0.17%)</span>
+          </div>
+          <div id="indicatorLegends" class="pointer-events-auto flex flex-col items-start gap-1 mt-0.5 text-[10.5px] font-mono"></div>
+        </div>
+        <div id="replayControlBar" class="hidden absolute top-2 right-2.5 z-20 bg-[#1e222d]/95 backdrop-blur-md border border-[#38bdf8]/50 rounded-xl px-2.5 py-1.5 shadow-xl flex items-center gap-1.5 text-xs">
+          <div class="flex items-center gap-1 pr-1.5 border-r border-[#2a2e39]">
+            <span class="w-2 h-2 rounded-full bg-[#38bdf8] live-dot"></span>
+            <span class="font-mono font-bold text-[10.5px] text-[#38bdf8]">REPLAY</span>
+            <span id="replayProgressText" class="font-mono text-[10px] text-[#9ca3af] ml-0.5">140/200</span>
+          </div>
+          <button type="button" id="btnReplayPrev" class="w-7 h-7 rounded-lg bg-[#131722] hover:bg-[#2a2e39] text-white flex items-center justify-center transition cursor-pointer"><i class="fa-solid fa-backward-step text-[11px] pointer-events-none"></i></button>
+          <button type="button" id="btnReplayPlayPause" class="w-7 h-7 rounded-lg bg-[#2962ff] hover:bg-[#1e53e5] text-white flex items-center justify-center transition cursor-pointer"><i id="replayPlayIcon" class="fa-solid fa-play text-[11px] pointer-events-none"></i></button>
+          <button type="button" id="btnReplayNext" class="w-7 h-7 rounded-lg bg-[#131722] hover:bg-[#2a2e39] text-white flex items-center justify-center transition cursor-pointer"><i class="fa-solid fa-forward-step text-[11px] pointer-events-none"></i></button>
+          <button type="button" id="btnReplaySpeed" class="px-1.5 h-7 rounded-lg bg-[#131722] hover:bg-[#2a2e39] font-mono text-[10.5px] font-bold text-[#d1d4dc] transition cursor-pointer">1x</button>
+          <button type="button" id="btnExitReplay" class="w-7 h-7 rounded-lg hover:bg-[#f23645]/20 text-[#9ca3af] hover:text-[#f23645] flex items-center justify-center transition cursor-pointer"><i class="fa-solid fa-xmark text-xs pointer-events-none"></i></button>
+        </div>
+      </div>
+
+      <div id="rsiChartWrapper" class="relative flex-[32] w-full min-h-[80px] bg-[#131722]">
+        <div id="rsiChartContainer" class="w-full h-full"></div>
+        <div id="rsiHeaderOverlay" class="absolute top-1.5 left-2.5 z-10 pointer-events-auto inline-flex items-center gap-2 px-2 py-0.5 rounded-md bg-[#131722]/85 backdrop-blur-sm border border-[#2a2e39]/80 font-mono text-[11px]">
+          <span id="subPaneTitle" class="text-[#d1d4dc] font-semibold">RSI 14</span>
+          <span id="subPaneVal" class="text-[#a855f7] font-bold">67.84</span>
+          <div class="flex items-center gap-1 pl-1 border-l border-[#2a2e39]">
+            <button type="button" id="btnToggleRsiEye" class="w-5 h-5 rounded hover:bg-[#2a2e39] text-[#9ca3af] hover:text-white flex items-center justify-center transition cursor-pointer"><i id="rsiEyeIcon" class="fa-regular fa-eye text-[10px] pointer-events-none"></i></button>
+            <button type="button" id="btnRemoveRsiPane" class="w-5 h-5 rounded hover:bg-[#f23645]/20 text-[#9ca3af] hover:text-[#f23645] flex items-center justify-center transition cursor-pointer"><i class="fa-solid fa-xmark text-[10px] pointer-events-none"></i></button>
+          </div>
+        </div>
+        <div class="absolute bottom-2 left-2.5 z-10 pointer-events-none opacity-65">
+          <div class="w-6 h-6 rounded-full bg-[#1e222d] border border-[#2a2e39] flex items-center justify-center text-[9px] font-bold text-white tracking-tighter">TV</div>
+        </div>
+      </div>
+
+      <button type="button" id="floatingOpenAiBtn" class="hidden absolute bottom-3 right-3 z-20 px-3.5 py-2 rounded-full bg-[#2962ff] hover:bg-[#1e53e5] active:scale-95 text-white font-bold text-xs items-center gap-1.5 shadow-lg shadow-[#2962ff]/35 border border-white/15 transition cursor-pointer">
+        <i class="fa-solid fa-wand-magic-sparkles text-[11px] pointer-events-none"></i>
+        <span>เรียกใช้ AI</span>
+      </button>
+    </div>
+
+    <div id="aiDrawer" class="ai-drawer open absolute bottom-2 left-2 right-2 z-30 bg-[#1e222d]/95 backdrop-blur-md border border-[#2a2e39] rounded-2xl shadow-2xl overflow-hidden max-w-2xl mx-auto">
+      <div class="px-3.5 py-2 border-b border-[#2a2e39] flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-[#2962ff]"></span>
+          <span class="font-bold text-xs text-white tracking-wide">Kuro Quant AI</span>
+          <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#2962ff]/15 text-[#60a5fa] font-medium">Vision + Pine v5</span>
+        </div>
+        <button type="button" id="btnCloseDrawer" class="w-7 h-7 rounded-md hover:bg-[#2a2e39] text-[#9ca3af] hover:text-white flex items-center justify-center transition cursor-pointer"><i class="fa-solid fa-xmark text-xs pointer-events-none"></i></button>
+      </div>
+      <div class="p-3 flex flex-col gap-2.5 max-h-[52vh] overflow-y-auto">
+        <div class="flex items-start justify-between gap-2 bg-[#131722] border border-[#2a2e39] rounded-xl p-2.5">
+          <div class="flex items-start gap-2.5 min-w-0">
+            <div id="aiStatusIconBox" class="w-6 h-6 rounded-full bg-[#089981]/20 text-[#089981] flex items-center justify-center shrink-0 mt-0.5"><i id="aiStatusIcon" class="fa-solid fa-check text-xs"></i></div>
+            <div class="min-w-0">
+              <div id="aiStatusTitle" class="text-xs font-semibold text-white truncate">สร้าง Indicator สำเร็จ!</div>
+              <div id="aiStatusDesc" class="text-[11px] text-[#9ca3af] leading-snug line-clamp-2">แสดงเฉพาะเส้นตามต้นฉบับ (ถ้าต้องการจุด BUY/SELL สามารถพิมพ์สั่งเพิ่มได้)</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" id="btnClearStrategy" class="w-8 h-8 rounded-lg bg-[#2a2e39]/60 hover:bg-[#f23645]/20 active:bg-[#f23645]/30 text-[#f23645] flex items-center justify-center transition cursor-pointer"><i class="fa-regular fa-trash-can text-xs pointer-events-none"></i></button>
+            <button type="button" id="btnViewPine" class="px-2.5 h-8 rounded-lg bg-[#2962ff]/15 hover:bg-[#2962ff]/25 border border-[#2962ff]/40 text-[#60a5fa] font-medium text-[11px] flex items-center gap-1.5 transition cursor-pointer"><i class="fa-solid fa-code text-[10px] pointer-events-none"></i><span>ดู Pine Script</span><i class="fa-solid fa-chevron-right text-[9px] pointer-events-none"></i></button>
+          </div>
+        </div>
+        <div id="backtestSummaryCard" class="hidden bg-[#131722] border border-[#2a2e39] rounded-xl p-2.5">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-1.5 text-[11px] font-semibold text-[#d1d4dc]"><i class="fa-solid fa-chart-simple text-[#60a5fa] text-xs"></i><span>สรุปผลการทดสอบ (Backtest)</span></div>
+            <span id="btTradesCount" class="text-[10px] text-[#9ca3af] font-mono">0 เทรด</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5 text-center">
+            <div class="bg-[#1e222d] rounded-lg py-1.5 px-1 border border-[#2a2e39]/70"><div class="text-[9.5px] text-[#9ca3af] mb-0.5">กำไรสุทธิ</div><div id="btNetProfit" class="font-mono font-bold text-[12px] text-[#089981]">0.00%</div></div>
+            <div class="bg-[#1e222d] rounded-lg py-1.5 px-1 border border-[#2a2e39]/70"><div class="text-[9.5px] text-[#9ca3af] mb-0.5">อัตราชนะ</div><div id="btWinRate" class="font-mono font-bold text-[12px] text-white">0.0%</div></div>
+            <div class="bg-[#1e222d] rounded-lg py-1.5 px-1 border border-[#2a2e39]/70"><div class="text-[9.5px] text-[#9ca3af] mb-0.5">Profit Factor</div><div id="btProfitFactor" class="font-mono font-bold text-[12px] text-[#d1d4dc]">0.00</div></div>
+            <div class="bg-[#1e222d] rounded-lg py-1.5 px-1 border border-[#2a2e39]/70"><div class="text-[9.5px] text-[#9ca3af] mb-0.5">Max Drawdown</div><div id="btMaxDd" class="font-mono font-bold text-[12px] text-[#f23645]">0.00%</div></div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+          <button type="button" data-prompt="สร้างเส้น SuperTrend ATR 10 คูณ 3 แบบเส้นล้วน" class="quick-chip shrink-0 px-2.5 py-1 rounded-full bg-[#131722] hover:bg-[#2a2e39] border border-[#2a2e39] text-[11px] text-[#d1d4dc] transition cursor-pointer">✨ SuperTrend</button>
+          <button type="button" data-prompt="สร้างเส้น EMA 9 และ EMA 21 แบบเส้นล้วน" class="quick-chip shrink-0 px-2.5 py-1 rounded-full bg-[#131722] hover:bg-[#2a2e39] border border-[#2a2e39] text-[11px] text-[#d1d4dc] transition cursor-pointer">📈 EMA 9/21</button>
+          <button type="button" data-prompt="สร้างเส้น Donchian Channel 20 แท่ง กรอบบน กลาง ล่าง" class="quick-chip shrink-0 px-2.5 py-1 rounded-full bg-[#131722] hover:bg-[#2a2e39] border border-[#2a2e39] text-[11px] text-[#d1d4dc] transition cursor-pointer">🚀 Donchian Channel</button>
+          <button type="button" data-prompt="สร้างเส้น Bollinger Bands 20 คูณ 2 กรอบบน กลาง ล่าง" class="quick-chip shrink-0 px-2.5 py-1 rounded-full bg-[#131722] hover:bg-[#2a2e39] border border-[#2a2e39] text-[11px] text-[#d1d4dc] transition cursor-pointer">🎯 Bollinger Bands</button>
+          <button type="button" data-prompt="สร้างเส้น EMA 20/50 พร้อมเพิ่มสัญญาณ BUY/SELL" class="quick-chip shrink-0 px-2.5 py-1 rounded-full bg-[#131722] hover:bg-[#2a2e39] border border-[#2962ff]/40 text-[11px] text-[#60a5fa] transition cursor-pointer">⚡ + สัญญาณ BUY/SELL</button>
+        </div>
+        <div id="mediaPreviewBar" class="hidden items-center justify-between gap-2 bg-[#131722] border border-[#2962ff]/50 rounded-xl p-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <img id="mediaThumbImg" src="" alt="Preview" class="w-10 h-10 rounded-lg object-cover border border-[#2a2e39] shrink-0" />
+            <div class="min-w-0">
+              <div id="mediaFileName" class="text-[11px] font-semibold text-white truncate">chart_clip.mp4</div>
+              <div id="mediaFileMeta" class="text-[10px] text-[#60a5fa]">สกัด 4 เฟรมจากคลิปพร้อมวิเคราะห์แล้ว</div>
+            </div>
+          </div>
+          <button type="button" id="btnRemoveMedia" class="w-6 h-6 rounded-md bg-[#2a2e39] hover:bg-[#f23645]/20 text-[#9ca3af] hover:text-[#f23645] flex items-center justify-center shrink-0 cursor-pointer"><i class="fa-solid fa-xmark text-xs pointer-events-none"></i></button>
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="file" id="mediaFileInput" accept="video/*,image/*" class="hidden" />
+          <button type="button" id="btnAttachMedia" class="w-10 h-10 rounded-xl bg-[#131722] hover:bg-[#2a2e39] border border-[#2a2e39] text-[#60a5fa] flex items-center justify-center shrink-0 transition cursor-pointer"><i class="fa-solid fa-film text-sm pointer-events-none"></i></button>
+          <div class="relative flex-1">
+            <input id="aiPromptInput" type="text" placeholder="แนบคลิป/ภาพ วาง Pine Script หรือพิมพ์สั่งเส้น..." class="w-full h-10 bg-[#131722] border border-[#2a2e39] focus:border-[#2962ff] rounded-xl px-3 text-xs text-white placeholder-[#6b7280] focus:outline-none transition" />
+          </div>
+          <button type="button" id="btnRunAi" class="h-10 px-4 rounded-xl bg-[#2962ff] hover:bg-[#1e53e5] active:scale-[0.98] text-white font-semibold text-xs flex items-center justify-center gap-1.5 shrink-0 shadow-lg shadow-[#2962ff]/25 transition cursor-pointer"><i id="runBtnIcon" class="fa-regular fa-paper-plane text-xs pointer-events-none"></i><span id="runBtnText">รัน</span></button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="h-11 bg-[#131722] border-t border-[#2a2e39] px-3 flex items-center justify-between shrink-0 z-30">
+    <div class="flex items-center gap-2 text-xs">
+      <button type="button" id="footerSymbolBtn" class="flex items-center gap-1 font-semibold text-[#d1d4dc] hover:text-white cursor-pointer"><span id="footerSymbolLabel">XAUUSD</span><i class="fa-solid fa-chevron-down text-[9px] text-[#9ca3af]"></i></button>
+      <button type="button" id="footerTfBtn" class="flex items-center gap-1 font-medium text-[#9ca3af] hover:text-white cursor-pointer"><span id="footerTfLabel">5m</span><i class="fa-solid fa-chevron-down text-[9px]"></i></button>
+    </div>
+    <button type="button" id="btnToggleAiPill" class="px-4 py-1.5 rounded-full bg-white hover:bg-gray-100 active:scale-95 text-[#131722] font-bold text-xs flex items-center gap-1.5 shadow-md transition cursor-pointer"><i class="fa-solid fa-wand-magic-sparkles text-[#2962ff] text-[11px] pointer-events-none"></i><span id="btnToggleAiPillText">ซ่อน AI</span></button>
+    <div class="flex items-center gap-2 text-[#9ca3af]">
+      <button type="button" id="btnClearAllFooter" class="w-8 h-8 rounded-md hover:bg-[#1e222d] active:bg-[#f23645]/20 hover:text-[#f23645] flex items-center justify-center transition cursor-pointer"><i class="fa-regular fa-trash-can text-xs pointer-events-none"></i></button>
+      <button type="button" id="btnQuickCodeModal" class="w-8 h-8 rounded-md hover:bg-[#1e222d] hover:text-white flex items-center justify-center transition cursor-pointer"><i class="fa-solid fa-code text-xs pointer-events-none"></i></button>
+    </div>
+  </footer>
+
+  <div id="pineModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-[#1e222d] border border-[#2a2e39] rounded-2xl w-full max-w-xl max-h-[82vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-[#2a2e39] flex items-center justify-between">
+        <div class="flex items-center gap-2"><i class="fa-solid fa-code text-[#2962ff] text-sm"></i><span class="font-bold text-sm text-white">Pine Script v5 Code</span></div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btnCopyPine" class="px-3 py-1 rounded-lg bg-[#2962ff] hover:bg-[#1e53e5] text-white font-semibold text-xs flex items-center gap-1.5 transition cursor-pointer"><i class="fa-regular fa-copy"></i><span>คัดลอกโค้ด</span></button>
+          <button type="button" id="btnClosePineModal" class="w-7 h-7 rounded-lg hover:bg-[#2a2e39] text-[#9ca3af] hover:text-white flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </div>
+      <div class="p-3 overflow-y-auto bg-[#131722] flex-1"><pre id="pineCodeDisplay" class="font-mono text-xs text-[#a5f3fc] whitespace-pre-wrap leading-relaxed select-all"></pre></div>
+    </div>
+  </div>
+
+  <div id="proLibModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-[#1e222d] border border-[#2a2e39] rounded-2xl w-full max-w-lg max-h-[84vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-[#2a2e39] flex items-center justify-between bg-gradient-to-r from-[#1e222d] to-[#252b3b]">
+        <div class="flex items-center gap-2">
+          <div class="w-7 h-7 rounded-lg bg-[#2962ff]/20 border border-[#2962ff]/40 flex items-center justify-center text-[#60a5fa]"><i class="fa-solid fa-layer-group text-xs"></i></div>
+          <div><div class="font-bold text-sm text-white">Pro Quant Library</div><div class="text-[10px] text-[#9ca3af]">ชุดเครื่องมือสำเร็จรูประดับโปร (กดใช้ได้ทันที + มี Pine Script v5)</div></div>
+        </div>
+        <button type="button" id="btnCloseProLib" class="w-7 h-7 rounded-lg hover:bg-[#2a2e39] text-[#9ca3af] hover:text-white flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="p-3 overflow-y-auto flex flex-col gap-2.5 bg-[#131722]">
+        <button type="button" data-preset="smc" class="pro-preset-card text-left p-3 rounded-xl bg-[#1e222d] hover:bg-[#262b38] border border-[#2a2e39] hover:border-[#2962ff] transition cursor-pointer group">
+          <div class="flex items-center justify-between mb-1"><span class="font-bold text-xs text-white group-hover:text-[#60a5fa] flex items-center gap-1.5"><span>🏛️ Smart Money Concepts (SMC)</span><span class="text-[9px] px-1.5 py-0.5 rounded bg-[#a855f7]/20 text-[#d8b4fe] font-mono">PRO</span></span><span class="text-[10px] text-[#089981] font-mono">Structure + EQ</span></div>
+          <p class="text-[11px] text-[#9ca3af] leading-snug">ตรวจจับกรอบ Swing High (Premium), Swing Low (Discount) และเส้นสมดุล Equilibrium 50% ตามหลัก SMC</p>
+        </button>
+        <button type="button" data-preset="liquidity" class="pro-preset-card text-left p-3 rounded-xl bg-[#1e222d] hover:bg-[#262b38] border border-[#2a2e39] hover:border-[#2962ff] transition cursor-pointer group">
+          <div class="flex items-center justify-between mb-1"><span class="font-bold text-xs text-white group-hover:text-[#60a5fa] flex items-center gap-1.5"><span>🌊 Liquidity Pools & Dynamic S/R</span><span class="text-[9px] px-1.5 py-0.5 rounded bg-[#38bdf8]/20 text-[#7dd3fc] font-mono">INSTITUTIONAL</span></span><span class="text-[10px] text-[#38bdf8] font-mono">BSL / SSL</span></div>
+          <p class="text-[11px] text-[#9ca3af] leading-snug">หาแนวสภาพคล่อง Buy-Side Liquidity (BSL), Sell-Side Liquidity (SSL) และแนวรับ-ต้านรายใหญ่</p>
+        </button>
+        <button type="button" data-preset="ribbon" class="pro-preset-card text-left p-3 rounded-xl bg-[#1e222d] hover:bg-[#262b38] border border-[#2a2e39] hover:border-[#2962ff] transition cursor-pointer group">
+          <div class="flex items-center justify-between mb-1"><span class="font-bold text-xs text-white group-hover:text-[#60a5fa] flex items-center gap-1.5"><span>⚡ Institutional Trend Ribbon (5-EMA)</span><span class="text-[9px] px-1.5 py-0.5 rounded bg-[#089981]/20 text-[#6ee7b7] font-mono">TREND</span></span><span class="text-[10px] text-[#f59e0b] font-mono">8 / 13 / 21 / 34 / 55</span></div>
+          <p class="text-[11px] text-[#9ca3af] leading-snug">ริบบิ้น Fibonacci EMA 5 ระดับ ไล่เฉดสีดูโมเมนตัมและความแข็งแรงของเทรนด์แบบโปร</p>
+        </button>
+        <button type="button" data-preset="supertrend" class="pro-preset-card text-left p-3 rounded-xl bg-[#1e222d] hover:bg-[#262b38] border border-[#2a2e39] hover:border-[#2962ff] transition cursor-pointer group">
+          <div class="flex items-center justify-between mb-1"><span class="font-bold text-xs text-white group-hover:text-[#60a5fa] flex items-center gap-1.5"><span>🛡️ Adaptive SuperTrend Pro (ATR 10x3)</span><span class="text-[9px] px-1.5 py-0.5 rounded bg-[#f59e0b]/20 text-[#fcd34d] font-mono">VOLATILITY</span></span><span class="text-[10px] text-[#089981] font-mono">Trailing Stop</span></div>
+          <p class="text-[11px] text-[#9ca3af] leading-snug">เส้น Trailing Trend อัจฉริยะคำนวณจากค่า ATR 10 คูณ 3 เกาะเทรนด์ใหญ่และบอกจุดกลับตัวแม่นยำ</p>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastBox" class="fixed top-14 left-1/2 -translate-x-1/2 z-50 px-3.5 py-1.5 rounded-full bg-[#2a2e39] border border-[#3b404e] text-white text-xs font-medium shadow-xl opacity-0 pointer-events-none transition-opacity duration-200 flex items-center gap-2">
+    <i class="fa-solid fa-circle-info text-[#60a5fa]"></i>
+    <span id="toastMsg">พร้อมใช้งาน</span>
+  </div>￼Enter</div>
+      <div class="relative">
+        <select id="tfSelect" class="appearance-none bg-[#1e222d] hover:bg-[#2a2e39] text-[#d1d4dc] font-medium text-xs pl-2.5 pr-6 py-1 rounded-md border border-[#2a2e39] focus:outline-none focus:border-[#2962ff] cursor-pointer">
+          <option value="1m">1m</option>
+          <option value="5m" selected>5m</option>
+          <option value="15m">15m</option>
+          <option value="1h">1h</option>
+          <option value="4h">4h</option>
+          <option value="1D">1D</option>
+        </select>
+        <i class="fa-solid fa-chevron-down text-[9px] text-[#9ca3af] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+      </div>
+      <div class="h-4 w-[1px] bg-[#2a2e39] mx-0.5"></div>
+      <button type="button" id="btnChartType" class="w-7 h-7 rounded-md bg-[#1e222d] hover:bg-[#2a2e39] text-[#d1d4dc] flex items-center justify-center border border-[#2a2e39] transition cursor-pointer"><i class="fa-solid fa-chart-column text-xs pointer-events-none"></i></button>
+      <button type="button" id="btnToggleIndicators" class="px-2 h-7 rounded-md bg-[#1e222d] hover:bg-[#2a2e39] text-[#2962ff] font-mono font-bold text-xs flex items-center justify-center border border-[#2a2e39] transition cursor-pointer">fx</button>
+      <button type="button" id="btnBarReplay" class="px-2.5 h-7 rounded-md bg-[#1e222d] hover:bg-[#2a2e39] text-[#d1d4dc] hover:text-white font-medium text-xs flex items-center gap-1 border border-[#2a2e39] transition cursor-pointer"><i class="fa-solid fa-backward-step text-[11px] text-[#38bdf8] pointer-events-none"></i><span>Replay</span></button>
+      <button type="button" id="btnOpenProLib" class="px-2.5 h-7 rounded-md bg-gradient-to-r from-[#2962ff]/20 to-[#a855f7]/20 hover:from-[#2962ff]/30 hover:to-[#a855f7]/30 text-[#93c5fd] hover:text-white font-semibold text-xs flex items-center gap-1 border border-[#2962ff]/40 transition cursor-pointer"><i class="fa-solid fa-layer-group text-[11px] text-[#a855f7] pointer-events-none"></i><span>Pro Library</span></button>
+    </div>
+    <div class="flex items-center gap-1">
+      <button type="button" id="btnClearAllTop" class="w-8 h-8 rounded-md hover:bg-[#1e222d] active:bg-[#f23645]/20 text-[#9ca3af] hover:text-[#f23645] flex items-center justify-center transition cursor-pointer"><i class="fa-regular fa-trash-can text-xs pointer-events-none"></i></button>
+      <button type="button" id="btnRefreshData" class="w-8 h-8 rounded-md hover:bg-[#1e222d] text-[#9ca3af] hover:text-white flex items-center justify-center transition cursor-pointer"><i class="fa-solid fa-rotate-right text-xs pointer-events-none"></i></button>
+      <button type="button" id="btnFitChart" class="w-8 h-8 rounded-md hover:bg-[#1e222d] text-[#9ca3af] hover:text-white flex items-center justify-center transition cursor-pointer"><i class="fa-solid fa-expand text-xs pointer-events-none"></i></button>
+    </div>
+  </div>
+
+  <main class="relative flex-1 w-full flex flex-col overflow-hidden bg-[#131722]">
+    <div id="chartsWrapper" class="flex-1 w-full flex flex-col overflow-hidden relative">
+      <div id="mainChartWrapper" class="relative flex-[68] w-full min-h-[160px] border-b border-[#2a2e39]">
+        <div id="mainChartContainer" class="w-full h-full"></div>
+        <div id="chartLegend" class="absolute top-2 left-2.5 z-10 pointer-events-none flex flex-col gap-1 max-w-[86%]">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="w-3.5 h-3.5 rounded-full bg-[#f59e0b]/20 text-[#f59e0b] flex items-center justify-center text-[9px] font-bold"><i class="fa-solid fa-coins"></i></span>
+            <span id="legendSymbolTitle" class="text-white font-bold text-xs tracking-tight">XAUUSD · 5m</span>
+            <span id="feedStatusDot" class="w-1.5 h-1.5 rounded-full bg-[#089981] live-dot"></span>
+            <span id="feedSourceBadge" class="text-[9px] font-mono px-1.5 py-0.2 rounded bg-[#089981]/15 text-[#089981] border border-[#089981]/30">BINANCE LIVE</span>
+          </div>
+          <div class="flex items-center gap-2 text-[11px] font-mono flex-wrap">
+            <span class="text-[#9ca3af]">O<span id="legendO" class="text-[#d1d4dc] ml-0.5">3,632.10</span></span>
+            <span class="text-[#9ca3af]">H<span id="legendH" class="text-[#d1d4dc] ml-0.5">3,641.50</span></span>
+            <span class="text-[#9ca3af]">L<span id="legendL" class="text-[#d1d4dc] ml-0.5">3,629.80</span></span>
+            <span class="text-[#9ca3af]">C<span id="legendC" class="text-[#089981] font-semibold ml-0.5">3,638.09</span></span>
+            <span id="legendChange" class="text-[#089981] text-[10px]">+5.99 (+0.17%)</span>
+          </div>
+          <div id="indicatorLegends" class="pointer-events-auto flex flex-col items-start gap-1 mt-0.5 text-[10.5px] font-mono"></div>
+        </div>
+        <div id="replayControlBar" class="hidden absolute top-2 right-2.5 z-20 bg-[#1e222d]/95 backdrop-blur-md border border-[#38bdf8]/50 rounded-xl px-2.5 py-1.5 shadow-xl flex items-center gap-1.5 text-xs">
+          <div class="flex items-center gap-1 pr-1.5 border-r border-[#2a2e39]">
+            <span class="w-2 h-2 rounded-full bg-[#38bdf8] live-dot"></span>
+            <span class="font-mono font-bold text-[10.5px] text-[#38bdf8]">REPLAY</span>
+            <span id="replayProgressText" class="font-mono text-[10px] text-[#9ca3af] ml-0.5">140/200</span>
+          </div>
+          <button type="button" id="btnReplayPrev" class="w-7 h-7 rounded-lg bg-[#131722] hover:bg-[#2a2e39] text-white flex items-center justify-center transition cursor-pointer"><i class="fa-solid fa-backward-step text-[11px] pointer-events-none"></i></button>
+          <button type="button" id="btnReplayPlayPause" class="w-7 h-7 rounded-lg bg-[#2962ff] hover:bg-[#1e53e5] text-white flex items-center justify-center transition cursor-pointer"><i id="replayPlayIcon" class="fa-solid fa-play text-[11px] pointer-events-none"></i></button>
+          <button type="button" id="btnReplayNext" class="w-7 h-7 rounded-lg bg-[#131722] hover:bg-[#2a2e39] text-white flex items-center justify-center transition cursor-pointer"><i class="fa-solid fa-forward-step text-[11px] pointer-events-none"></i></button>
+          <button type="button" id="btnReplaySpeed" class="px-1.5 h-7 rounded-lg bg-[#131722] hover:bg-[#2a2e39] font-mono text-[10.5px] font-bold text-[#d1d4dc] transition cursor-pointer">1x</button>
+          <button type="button" id="btnExitReplay" class="w-7 h-7 rounded-lg hover:bg-[#f23645]/20 text-[#9ca3af] hover:text-[#f23645] flex items-center justify-center transition cursor-pointer"><i class="fa-solid fa-xmark text-xs pointer-events-none"></i></button>
+        </div>
+      </div>
+
+      <div id="rsiChartWrapper" class="relative flex-[32] w-full min-h-[80px] bg-[#131722]">
+        <div id="rsiChartContainer" class="w-full h-full"></div>
+        <div id="rsiHeaderOverlay" class="absolute top-1.5 left-2.5 z-10 pointer-events-auto inline-flex items-center gap-2 px-2 py-0.5 rounded-md bg-[#131722]/85 backdrop-blur-sm border border-[#2a2e39]/80 font-mono text-[11px]">
+          <span id="subPaneTitle" class="text-[#d1d4dc] font-semibold">RSI 14</span>
+          <span id="subPaneVal" class="text-[#a855f7] font-bold">67.84</span>
+          <div class="flex items-center gap-1 pl-1 border-l border-[#2a2e39]">
+            <button type="button" id="btnToggleRsiEye" class="w-5 h-5 rounded hover:bg-[#2a2e39] text-[#9ca3af] hover:text-white flex items-center justify-center transition cursor-pointer"><i id="rsiEyeIcon" class="fa-regular fa-eye text-[10px] pointer-events-none"></i></button>
+            <button type="button" id="btnRemoveRsiPane" class="w-5 h-5 rounded hover:bg-[#f23645]/20 text-[#9ca3af] hover:text-[#f23645] flex items-center justify-center transition cursor-pointer"><i class="fa-solid fa-xmark text-[10px] pointer-events-none"></i></button>
+          </div>
+        </div>
+        <div class="absolute bottom-2 left-2.5 z-10 pointer-events-none opacity-65">
+          <div class="w-6 h-6 rounded-full bg-[#1e222d] border border-[#2a2e39] flex items-center justify-center text-[9px] font-bold text-white tracking-tighter">TV</div>
+        </div>
+      </div>
+
+      <button type="button" id="floatingOpenAiBtn" class="hidden absolute bottom-3 right-3 z-20 px-3.5 py-2 rounded-full bg-[#2962ff] hover:bg-[#1e53e5] active:scale-95 text-white font-bold text-xs items-center gap-1.5 shadow-lg shadow-[#2962ff]/35 border border-white/15 transition cursor-pointer">
+        <i class="fa-solid fa-wand-magic-sparkles text-[11px] pointer-events-none"></i>
+        <span>เรียกใช้ AI</span>
+      </button>
+    </div>
+
+    <div id="aiDrawer" class="ai-drawer open absolute bottom-2 left-2 right-2 z-30 bg-[#1e222d]/95 backdrop-blur-md border border-[#2a2e39] rounded-2xl shadow-2xl overflow-hidden max-w-2xl mx-auto">
+      <div class="px-3.5 py-2 border-b border-[#2a2e39] flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-[#2962ff]"></span>
+          <span class="font-bold text-xs text-white tracking-wide">Kuro Quant AI</span>
+          <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#2962ff]/15 text-[#60a5fa] font-medium">Vision + Pine v5</span>
+        </div>
+        <button type="button" id="btnCloseDrawer" class="w-7 h-7 rounded-md hover:bg-[#2a2e39] text-[#9ca3af] hover:text-white flex items-center justify-center transition cursor-pointer"><i class="fa-solid fa-xmark text-xs pointer-events-none"></i></button>
+      </div>
+      <div class="p-3 flex flex-col gap-2.5 max-h-[52vh] overflow-y-auto">
+        <div class="flex items-start justify-between gap-2 bg-[#131722] border border-[#2a2e39] rounded-xl p-2.5">
+          <div class="flex items-start gap-2.5 min-w-0">
+            <div id="aiStatusIconBox" class="w-6 h-6 rounded-full bg-[#089981]/20 text-[#089981] flex items-center justify-center shrink-0 mt-0.5"><i id="aiStatusIcon" class="fa-solid fa-check text-xs"></i></div>
+            <div class="min-w-0">
+              <div id="aiStatusTitle" class="text-xs font-semibold text-white truncate">สร้าง Indicator สำเร็จ!</div>
+              <div id="aiStatusDesc" class="text-[11px] text-[#9ca3af] leading-snug line-clamp-2">แสดงเฉพาะเส้นตามต้นฉบับ (ถ้าต้องการจุด BUY/SELL สามารถพิมพ์สั่งเพิ่มได้)</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" id="btnClearStrategy" class="w-8 h-8 rounded-lg bg-[#2a2e39]/60 hover:bg-[#f23645]/20 active:bg-[#f23645]/30 text-[#f23645] flex items-center justify-center transition cursor-pointer"><i class="fa-regular fa-trash-can text-xs pointer-events-none"></i></button>
+            <button type="button" id="btnViewPine" class="px-2.5 h-8 rounded-lg bg-[#2962ff]/15 hover:bg-[#2962ff]/25 border border-[#2962ff]/40 text-[#60a5fa] font-medium text-[11px] flex items-center gap-1.5 transition cursor-pointer"><i class="fa-solid fa-code text-[10px] pointer-events-none"></i><span>ดู Pine Script</span><i class="fa-solid fa-chevron-right text-[9px] pointer-events-none"></i></button> 
+            <script>
+    const DEFAULT_JS_CODE = `function runStrategy(data) {
+      function calcEMA(len) {
+        const k = 2 / (len + 1);
+        let prev = data[0].close;
+        return data.map((d, i) => {
+          prev = i === 0 ? d.close : d.close * k + prev * (1 - k);
+          return { time: d.time, value: Number(prev.toFixed(4)) };
+        });
+      }
+      const ema20 = calcEMA(20);
+      const ema50 = calcEMA(50);
+      const bbUpper = [];
+      const bbLower = [];
+      for (let i = 0; i < data.length; i++) {
+        const slice = data.slice(Math.max(0, i - 19), i + 1);
+        const mean = slice.reduce((acc, c) => acc + c.close, 0) / slice.length;
+        const variance = slice.reduce((acc, c) => acc + Math.pow(c.close - mean, 2), 0) / slice.length;
+        const std = Math.sqrt(variance);
+        bbUpper.push({ time: data[i].time, value: Number((mean + 2 * std).toFixed(4)) });
+        bbLower.push({ time: data[i].time, value: Number((mean - 2 * std).toFixed(4)) });
+      }
+      return {
+        lines: [
+          { name: 'EMA 20', color: '#2962ff', width: 2, data: ema20 },
+          { name: 'EMA 50', color: '#f59e0b', width: 2, data: ema50 },
+          { name: 'BB Upper', color: '#3b82f6', width: 1, data: bbUpper },
+          { name: 'BB Lower', color: '#3b82f6', width: 1, data: bbLower }
+        ],
+        markers: []
+      };
+    }`;
+
+    const DEFAULT_PINE_SCRIPT = `//@version=5
+indicator("Kuro Quant AI - Pure Indicator Lines", overlay=true)
+ema20 = ta.ema(close, 20)
+ema50 = ta.ema(close, 50)
+[bbMid, bbUpper, bbLower] = ta.bb(close, 20, 2)
+plot(ema20, "EMA 20", color=color.new(#2962ff, 0), linewidth=2)
+plot(ema50, "EMA 50", color=color.new(#f59e0b, 0), linewidth=2)
+plot(bbUpper, "BB Upper", color=color.new(#3b82f6, 35))
+plot(bbLower, "BB Lower", color=color.new(#3b82f6, 35))`;
+
+    const PRO_PRESETS = {
+      smc: {
+        title: 'Smart Money Concepts (SMC) Pro',
+        explanation: 'วาดกรอบ Premium (Swing High), Discount (Swing Low) และเส้น Equilibrium 50% ตามหลัก SMC',
+        jsCode: `function runStrategy(data) {
+          const lookback = 25;
+          const swingHigh = [], swingLow = [], eqLine = [];
+          for (let i = 0; i < data.length; i++) {
+            const slice = data.slice(Math.max(0, i - lookback + 1), i + 1);
+            const hi = Math.max(...slice.map(d => d.high));
+            const lo = Math.min(...slice.map(d => d.low));
+            swingHigh.push({ time: data[i].time, value: Number(hi.toFixed(4)) });
+            swingLow.push({ time: data[i].time, value: Number(lo.toFixed(4)) });
+            eqLine.push({ time: data[i].time, value: Number(((hi + lo) / 2).toFixed(4)) });
+          }
+          return {
+            lines: [
+              { name: 'SMC Premium High', color: '#f23645', width: 2, data: swingHigh },
+              { name: 'SMC Equilibrium 50%', color: '#a855f7', width: 1, data: eqLine },
+              { name: 'SMC Discount Low', color: '#089981', width: 2, data: swingLow }
+            ],
+            markers: []
+          };
+        }`,
+        pineScript: `//@version=5
+indicator("Kuro Quant - Smart Money Concepts (SMC) Pro", overlay=true)
+len = input.int(25, "Swing Structure Length")
+swingHigh = ta.highest(high, len)
+swingLow = ta.lowest(low, len)
+equilibrium = (swingHigh + swingLow) / 2.0
+plot(swingHigh, "Premium High", color=color.new(#f23645, 0), linewidth=2)
+plot(equilibrium, "Equilibrium 50%", color=color.new(#a855f7, 20), linewidth=1, style=plot.style_circles)
+plot(swingLow, "Discount Low", color=color.new(#089981, 0), linewidth=2)`
+      },
+      liquidity: {
+        title: 'Liquidity Pools & Dynamic S/R',
+        explanation: 'แสดงแนวสภาพคล่อง Buy-Side Liquidity (BSL) ด้านบน และ Sell-Side Liquidity (SSL) ด้านล่าง',
+        jsCode: `function runStrategy(data) {
+          const len = 40;
+          const bsl = [], ssl = [], mid = [];
+          for (let i = 0; i < data.length; i++) {
+            const slice = data.slice(Math.max(0, i - len + 1), i + 1);
+            const h = Math.max(...slice.map(d => d.high));
+            const l = Math.min(...slice.map(d => d.low));
+            bsl.push({ time: data[i].time, value: Number(h.toFixed(4)) });
+            ssl.push({ time: data[i].time, value: Number(l.toFixed(4)) });
+            mid.push({ time: data[i].time, value: Number(((h + l) / 2).toFixed(4)) });
+          }
+          return {
+            lines: [
+              { name: 'BSL (Buy-Side Liquidity)', color: '#38bdf8', width: 2, data: bsl },
+              { name: 'Liquidity Midpoint', color: '#64748b', width: 1, data: mid },
+              { name: 'SSL (Sell-Side Liquidity)', color: '#f59e0b', width: 2, data: ssl }
+            ],
+            markers: []
+          };
+        }`,
+        pineScript: `//@version=5
+indicator("Kuro Quant - Liquidity Pools BSL/SSL", overlay=true)
+liqLen = input.int(40, "Liquidity Lookback")
+bsl = ta.highest(high, liqLen)
+ssl = ta.lowest(low, liqLen)
+mid = (bsl + ssl) / 2
+plot(bsl, "BSL Liquidity", color=color.new(#38bdf8, 0), linewidth=2)
+plot(mid, "Midpoint", color=color.new(#64748b, 40), linewidth=1)
+plot(ssl, "SSL Liquidity", color=color.new(#f59e0b, 0), linewidth=2)`
+      },
+      ribbon: {
+        title: 'Institutional Trend Ribbon (5-EMA)',
+        explanation: 'ริบบิ้น Fibonacci EMA 8 / 13 / 21 / 34 / 55 ไล่เฉดสีเพื่อดูความแข็งแกร่งของเทรนด์',
+        jsCode: `function runStrategy(data) {
+          function ema(len) {
+            const k = 2 / (len + 1);
+            let prev = data[0].close;
+            return data.map((d, i) => {
+              prev = i === 0 ? d.close : d.close * k + prev * (1 - k);
+              return { time: d.time, value: Number(prev.toFixed(4)) };
+            });
+          }
+          return {
+            lines: [
+              { name: 'EMA 8', color: '#38bdf8', width: 2, data: ema(8) },
+              { name: 'EMA 13', color: '#2962ff', width: 1, data: ema(13) },
+              { name: 'EMA 21', color: '#8b5cf6', width: 2, data: ema(21) },
+              { name: 'EMA 34', color: '#ec4899', width: 1, data: ema(34) },
+              { name: 'EMA 55', color: '#f59e0b', width: 2, data: ema(55) }
+            ],
+            markers: []
+          };
+        }`,
+        pineScript: `//@version=5
+indicator("Kuro Quant - Institutional Trend Ribbon", overlay=true)
+plot(ta.ema(close, 8), "EMA 8", color=#38bdf8, linewidth=2)
+plot(ta.ema(close, 13), "EMA 13", color=#2962ff, linewidth=1)
+plot(ta.ema(close, 21), "EMA 21", color=#8b5cf6, linewidth=2)
+plot(ta.ema(close, 34), "EMA 34", color=#ec4899, linewidth=1)
+plot(ta.ema(close, 55), "EMA 55", color=#f59e0b, linewidth=2)`
+      },
+      supertrend: {
+        title: 'Adaptive SuperTrend Pro (ATR 10x3)',
+        explanation: 'คำนวณเส้น SuperTrend จากค่าผันผวน ATR 10 คูณ 3 แบบเส้นล้วน',
+        jsCode: `function runStrategy(data) {
+          const period = 10, mult = 3.0;
+          const tr = data.map((d, i) => i === 0 ? d.high - d.low : Math.max(d.high - d.low, Math.abs(d.high - data[i - 1].close), Math.abs(d.low - data[i - 1].close)));
+          const atr = [];
+          let prevAtr = tr[0];
+          for (let i = 0; i < tr.length; i++) {
+            prevAtr = i < period ? tr.slice(0, i + 1).reduce((a, b) => a + b, 0) / (i + 1) : (prevAtr * (period - 1) + tr[i]) / period;
+            atr.push(prevAtr);
+          }
+          const stLine = [];
+          let finalUpper = 0, finalLower = 0, dir = 1;
+          for (let i = 0; i < data.length; i++) {
+            const hl2 = (data[i].high + data[i].low) / 2;
+            const basicUpper = hl2 + mult * atr[i];
+            const basicLower = hl2 - mult * atr[i];
+            if (i === 0) { finalUpper = basicUpper; finalLower = basicLower; }
+            else {
+              finalUpper = (basicUpper < finalUpper || data[i - 1].close > finalUpper) ? basicUpper : finalUpper;
+              finalLower = (basicLower > finalLower || data[i - 1].close < finalLower) ? basicLower : finalLower;
+              if (dir === -1 && data[i].close > finalUpper) dir = 1;
+              else if (dir === 1 && data[i].close < finalLower) dir = -1;
+            }
+            stLine.push({ time: data[i].time, value: Number((dir === 1 ? finalLower : finalUpper).toFixed(4)) });
+          }
+          return { lines: [{ name: 'SuperTrend (10, 3)', color: '#089981', width: 2, data: stLine }], markers: [] };
+        }`,
+        pineScript: `//@version=5
+indicator("Kuro Quant - Adaptive SuperTrend Pro", overlay=true)
+atrPeriod = input.int(10, "ATR Length")
+factor = input.float(3.0, "Factor")
+[supertrend, direction] = ta.supertrend(factor, atrPeriod)
+plot(supertrend, "SuperTrend", color = direction < 0 ? #089981 : #f23645, linewidth=2)`
+      }
+    };
+
+    const SYMBOL_CONFIG = {
+      XAUUSD: { base: 3635.0, vol: 4.5, decimals: 2, binanceSymbol: 'PAXGUSDT' },
+      BTCUSDT: { base: 94250.0, vol: 180.0, decimals: 2, binanceSymbol: 'BTCUSDT' },
+      ETHUSDT: { base: 3340.0, vol: 12.0, decimals: 2, binanceSymbol: 'ETHUSDT' },
+      SOLUSDT: { base: 195.0, vol: 1.5, decimals: 2, binanceSymbol: 'SOLUSDT' },
+      BNBUSDT: { base: 685.0, vol: 3.2, decimals: 2, binanceSymbol: 'BNBUSDT' },
+      EURUSD: { base: 1.0845, vol: 0.0012, decimals: 4, binanceSymbol: null },
+      NAS100: { base: 21450.0, vol: 45.0, decimals: 2, binanceSymbol: null }
+    };
+    const TF_SECONDS = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1D': 86400 };
+    const BINANCE_INTERVAL_MAP = { '1m': '1m', '5m': '5m', '15m': '15m', '1h': '1h', '4h': '4h', '1D': '1d' };
+
+    const appState = {
+      symbol: 'XAUUSD', timeframe: '5m', candles: [], fullCandlesBackup: [],
+      replayActive: false, replayIndex: 0, replayPlaying: false, replaySpeed: 1,
+      indicatorItems: [], markers: [], markersVisible: true, indicatorsVisible: true,
+      subPaneVisible: true, rsiLineVisible: true, isLineMode: false, isLiveBinance: false,
+      jsCode: DEFAULT_JS_CODE, pineScript: DEFAULT_PINE_SCRIPT, attachedImages: [], attachedMediaType: null
+    };
+
+    let mainChart = null, candleSeries = null, linePriceSeries = null, rsiChart = null, rsiSeries = null;
+    let binanceWs = null, simLiveTimer = null, replayTimer = null, isDrawerOpen = true, userZoomScale = 1.0, toastTimer = null;
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox'), textEl = document.getElementById('toastMsg');
+      if (!box || !textEl) return;
+      textEl.textContent = msg;
+      box.classList.remove('opacity-0'); box.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { box.classList.remove('opacity-100'); box.classList.add('opacity-0'); }, 2200);
     }
-    function clearIndicators() {
-      indicatorLines.forEach(s => chart.removeSeries(s));
-      indicatorLines = [];
-      candleSeries.setMarkers([]);
+
+    function applySmartChartMargins() {
+      if (!mainChart) return;
+      const baseTop = 0.15, baseBottom = isDrawerOpen ? (appState.subPaneVisible ? 0.24 : 0.32) : 0.10;
+      const zoomOffset = (userZoomScale - 1.0) * 0.14;
+      mainChart.priceScale('right').applyOptions({
+        autoScale: true,
+        scaleMargins: { top: Math.max(0.04, Math.min(0.42, baseTop + zoomOffset)), bottom: Math.max(0.05, Math.min(0.46, baseBottom + zoomOffset)) }
+      });
     }
-    async function loadChartData() {
-      const symEl = document.getElementById('symbol-select');
-      const symbol = symEl.value;
-      const label = symEl.options[symEl.selectedIndex].dataset.label;
-      const interval = document.getElementById('tf-select').value;
-      document.getElementById('chart-title').innerText = `${label} · ${interval}`;
-      chart.applyOptions({ watermark: { text: `${label} · ${interval}` } });
-      const res = await fetch(`https://binance.com{symbol}&interval=${interval}&limit=200`);
-      const raw = await res.json();
-      candleData = raw.map(d => ({ time: (d[0]/1000)+(7*3600), open: +d[1], high: +d[2], low: +d[3], close: +d[4] }));
-      candleSeries.setData(candleData);
-      document.getElementById('last-price').innerText = candleData[candleData.length-1].close.toFixed(2);
+
+    function toggleAiDrawer(forceOpen) {
+      const drawer = document.getElementById('aiDrawer'), floatingBtn = document.getElementById('floatingOpenAiBtn'), pillText = document.getElementById('btnToggleAiPillText');
+      if (!drawer) return;
+      isDrawerOpen = forceOpen !== undefined ? forceOpen : drawer.classList.contains('closed');
+      drawer.classList.toggle('open', isDrawerOpen); drawer.classList.toggle('closed', !isDrawerOpen);
+      if (floatingBtn) { floatingBtn.classList.toggle('hidden', isDrawerOpen); floatingBtn.classList.toggle('flex', !isDrawerOpen); }
+      if (pillText) pillText.textContent = isDrawerOpen ? 'ซ่อน AI' : 'สั่ง AI';
+      applySmartChartMargins();
     }
-    async function askQuant() {
-      const input = document.getElementById('ai-input'), log = document.getElementById('ai-log');
-      const text = input.value.trim();
-      if (!text) return;
-      log.innerHTML = `<div style="color:#fff;">คุณ: ${text}</div><div>⏳ กำลังสร้างโค้ด...</div>`;
-      input.value = '';
-      try {
-        const res = await fetch('/api/chat', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ message: text }) });
-        const result = await res.json();
-        if (result.error) throw new Error(result.error);
-        const output = (new Function('data', result.jsCode))(candleData);
-        if (output.line?.length) {
-          const line = chart.addLineSeries({ color: result.color || '#ffeb3b', lineWidth: 2 });
-          line.setData(output.line);
-          indicatorLines.push(line);
+
+    function generateMockCandles(symbol, timeframe, count = 160) {
+      const cfg = SYMBOL_CONFIG[symbol] || SYMBOL_CONFIG.XAUUSD, step = TF_SECONDS[timeframe] || 300;
+      const now = Math.floor(Date.now() / 1000), alignedNow = now - (now % step), candles = [];
+      let price = cfg.base;
+      for (let i = count - 1; i >= 0; i--) {
+        const time = alignedNow - i * step, drift = Math.sin(i * 0.14) * cfg.vol * 0.35;
+        const delta = (Math.random() - 0.49) * cfg.vol + drift, open = price, close = Math.max(cfg.vol, open + delta);
+        const high = Math.max(open, close) + Math.random() * cfg.vol * 0.75, low = Math.min(open, close) - Math.random() * cfg.vol * 0.75;
+        candles.push({ time, open: Number(open.toFixed(cfg.decimals)), high: Number(high.toFixed(cfg.decimals)), low: Number(low.toFixed(cfg.decimals)), close: Number(close.toFixed(cfg.decimals)) });
+        price = close;
+      }
+      return candles;
+    }
+
+    function calcRSI(candles, period = 14) {
+      if (!Array.isArray(candles) || candles.length <= period) return [];
+      const result = []; let gains = 0, losses = 0;
+      for (let i = 1; i <= period; i++) { const diff = candles[i].close - candles[i - 1].close; if (diff >= 0) gains += diff; else losses -= diff; }
+      let avgGain = gains / period, avgLoss = losses / period;
+      result.push({ time: candles[period].time, value: Number((100 - 100 / (1 + (avgLoss === 0 ? 100 : avgGain / avgLoss))).toFixed(2)) });
+      for (let i = period + 1; i < candles.length; i++) {
+        const diff = candles[i].close - candles[i - 1].close;
+        avgGain = (avgGain * (period - 1) + (diff > 0 ? diff : 0)) / period;
+        avgLoss = (avgLoss * (period - 1) + (diff < 0 ? -diff : 0)) / period;
+        result.push({ time: candles[i].time, value: Number((100 - 100 / (1 + (avgLoss === 0 ? 100 : avgGain / avgLoss))).toFixed(2)) });
+      }
+      return result;
+    }
+
+    function initCharts() {
+      const mainEl = document.getElementById('mainChartContainer'), rsiEl = document.getElementById('rsiChartContainer');
+      mainChart = LightweightCharts.createChart(mainEl, {
+        width: mainEl.clientWidth, height: mainEl.clientHeight,
+        layout: { background: { type: 'solid', color: '#131722' }, textColor: '#9ca3af', fontFamily: "'JetBrains Mono', monospace", fontSize: 10 },
+        grid: { vertLines: { color: '#1e222d' }, horzLines: { color: '#1e222d' } },
+        crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+        rightPriceScale: { borderColor: '#2a2e39', scaleMargins: { top: 0.14, bottom: 0.30 } },
+        timeScale: { borderColor: '#2a2e39', visible: false, timeVisible: true, secondsVisible: false },
+        handleScroll: { vertTouchDrag: false }
+      });
+
+      let isVertDragging = false, startY = 0;
+      const onPointerDown = (y) => { isVertDragging = true; startY = y; };
+      const onPointerMove = (y) => { if (!isVertDragging || !mainChart) return; userZoomScale = Math.max(0.35, Math.min(2.1, userZoomScale - (y - startY) * 0.006)); startY = y; applySmartChartMargins(); };
+      const onPointerUp = () => { isVertDragging = false; };
+      mainEl.addEventListener('mousedown', (e) => onPointerDown(e.clientY));
+      window.addEventListener('mousemove', (e) => onPointerMove(e.clientY));
+      window.addEventListener('mouseup', onPointerUp);
+      mainEl.addEventListener('touchstart', (e) => { if (e.touches.length === 1) onPointerDown(e.touches[0].clientY); }, { passive: true });
+      mainEl.addEventListener('touchmove', (e) => { if (e.touches.length === 1) onPointerMove(e.touches[0].clientY); }, { passive: true });
+      mainEl.addEventListener('touchend', onPointerUp);
+      mainEl.addEventListener('dblclick', () => { userZoomScale = 1.0; applySmartChartMargins(); showToast('รีเซ็ตสเกลกราฟอัตโนมัติแล้ว'); });
+
+      candleSeries = mainChart.addCandlestickSeries({ upColor: '#089981', downColor: '#f23645', borderVisible: false, wickUpColor: '#089981', wickDownColor: '#f23645' });
+      linePriceSeries = mainChart.addLineSeries({ color: '#2962ff', lineWidth: 2, visible: false });
+
+      rsiChart = LightweightCharts.createChart(rsiEl, {
+        width: rsiEl.clientWidth, height: rsiEl.clientHeight,
+        layout: { background: { type: 'solid', color: '#131722' }, textColor: '#9ca3af', fontFamily: "'JetBrains Mono', monospace", fontSize: 10 },
+        grid: { vertLines: { color: '#1e222d' }, horzLines: { color: '#1e222d' } },
+        rightPriceScale: { borderColor: '#2a2e39', scaleMargins: { top: 0.15, bottom: 0.12 } },
+        timeScale: { borderColor: '#2a2e39', timeVisible: true, secondsVisible: false },
+        handleScroll: { vertTouchDrag: false }
+      });
+      rsiSeries = rsiChart.addLineSeries({ color: '#a855f7', lineWidth: 1.75, priceLineVisible: true, lastValueVisible: true });
+
+      mainChart.timeScale().subscribeVisibleLogicalRangeChange((r) => { if (r && appState.subPaneVisible) rsiChart.timeScale().setVisibleLogicalRange(r); });
+      rsiChart.timeScale().subscribeVisibleLogicalRangeChange((r) => { if (r) mainChart.timeScale().setVisibleLogicalRange(r); });
+
+      const resizeAll = () => {
+        if (mainChart && mainEl) mainChart.applyOptions({ width: mainEl.clientWidth, height: mainEl.clientHeight });
+        if (rsiChart && rsiEl && appState.subPaneVisible) rsiChart.applyOptions({ width: rsiEl.clientWidth, height: rsiEl.clientHeight });
+      };
+      window.addEventListener('resize', resizeAll);
+      new ResizeObserver(resizeAll).observe(document.getElementById('chartsWrapper'));
+    }
+
+    function setFeedBadge(isLive, labelText) {
+      appState.isLiveBinance = isLive;
+      const dot = document.getElementById('feedStatusDot'), badge = document.getElementById('feedSourceBadge');
+      if (!dot || !badge) return;
+      if (isLive) {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-[#089981] live-dot';
+        badge.className = 'text-[9px] font-mono px-1.5 py-0.2 rounded bg-[#089981]/15 text-[#089981] border border-[#089981]/30';
+        badge.textContent = labelText || 'BINANCE LIVE';
+      } else {
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-[#f59e0b]';
+        badge.className = 'text-[9px] font-mono px-1.5 py-0.2 rounded bg-[#f59e0b]/15 text-[#f59e0b] border border-[#f59e0b]/30';
+        badge.textContent = labelText || 'SIMULATED';
+      }
+    }
+
+    function stopRealtimeStreams() {
+      if (binanceWs) { try { binanceWs.close(); } catch (e) {} binanceWs = null; }
+      if (simLiveTimer) { clearInterval(simLiveTimer); simLiveTimer = null; }
+    }
+
+    function onIncomingCandleTick(candle, isClosedBar = false) {
+      if (appState.replayActive || !appState.candles.length || !candleSeries) return;
+      const last = appState.candles[appState.candles.length - 1];
+      if (candle.time === last.time) appState.candles[appState.candles.length - 1] = candle;
+      else if (candle.time > last.time) { appState.candles.push(candle); if (appState.candles.length > 300) appState.candles.shift(); }
+      else return;
+      candleSeries.update(candle);
+      if (linePriceSeries) linePriceSeries.update({ time: candle.time, value: candle.close });
+      updateLegendValues();
+      if (appState.subPaneVisible && rsiSeries) {
+        const rsiData = calcRSI(appState.candles, 14);
+        if (rsiData.length > 0) {
+          const latestRsi = rsiData[rsiData.length - 1];
+          rsiSeries.update(latestRsi);
+          const valEl = document.getElementById('subPaneVal');
+          if (valEl) valEl.textContent = latestRsi.value.toFixed(2);
         }
-        if (output.markers?.length) candleSeries.setMarkers(output.markers);
-        log.innerHTML = `<div class="pine-box"><div style="color:#089981;font-weight:bold;">✓ รันลงกราฟแล้ว</div><div>${result.explanation}</div><button class="copy-pine" onclick='copyCode(${JSON.stringify(result.pineScript)})'>คัดลอก Pine Script</button></div>`;
-      } catch (err) { log.innerHTML = `<div style="color:#f23645;">Error: ${err.message}</div>`; }
+      }
+      if (isClosedBar && appState.jsCode && appState.indicatorsVisible) executeCustomJsCode(appState.jsCode);
     }
-    function copyCode(c) { navigator.clipboard.writeText(c); alert('คัดลอก Pine Script แล้ว!'); }
-    loadChartData();
+
+    function connectBinanceWebSocket(binanceSymbol, interval, decimals) {
+      stopRealtimeStreams();
+      try {
+        binanceWs = new WebSocket(`wss://stream.binance.com:9443/ws/${binanceSymbol.toLowerCase()}@kline_${interval}`);
+        binanceWs.onopen = () => setFeedBadge(true, `BINANCE LIVE · ${binanceSymbol}`);
+        binanceWs.onmessage = (event) => {
+          try {
+            const msg = JSON.parse(event.data);
+            if (!msg.k) return;
+            const k = msg.k;
+            onIncomingCandleTick({ time: Math.floor(k.t / 1000), open: Number(parseFloat(k.o).toFixed(decimals)), high: Number(parseFloat(k.h).toFixed(decimals)), low: Number(parseFloat(k.l).toFixed(decimals)), close: Number(parseFloat(k.c).toFixed(decimals)) }, Boolean(k.x));
+          } catch (e) {}
+        };
+        binanceWs.onerror = () => setFeedBadge(true, `BINANCE REST · ${binanceSymbol}`);
+      } catch (err) {}
+    }
+
+    function startSimulatedLiveTick() {
+      stopRealtimeStreams();
+      const cfg = SYMBOL_CONFIG[appState.symbol] || SYMBOL_CONFIG.XAUUSD, step = TF_SECONDS[appState.timeframe] || 300;
+      simLiveTimer = setInterval(() => {
+        if (!appState.candles.length) return;
+        const last = appState.candles[appState.candles.length - 1], now = Math.floor(Date.now() / 1000), barTime = now - (now % step);
+        const tickDelta = (Math.random() - 0.5) * cfg.vol * 0.25;
+        if (barTime > last.time) {
+          const open = last.close, close = Number(Math.max(cfg.vol, open + tickDelta).toFixed(cfg.decimals));
+          onIncomingCandleTick({ time: barTime, open, high: Math.max(open, close), low: Math.min(open, close), close }, true);
+        } else {
+          const close = Number(Math.max(cfg.vol, last.close + tickDelta).toFixed(cfg.decimals));
+          onIncomingCandleTick({ time: last.time, open: last.open, high: Number(Math.max(last.high, close).toFixed(cfg.decimals)), low: Number(Math.min(last.low, close).toFixed(cfg.decimals)), close }, false);
+        }
+      }, 1500);
+    }
+
+    async function fetchBinanceCandles(binanceSymbol, timeframe, decimals, limit = 200) {
+      const interval = BINANCE_INTERVAL_MAP[timeframe] || '5m';
+      const controller = new AbortController(), timeoutId = setTimeout(() => controller.abort(), 2500);
+      try {
+        const res = await fetch(`https://api.binance.com/api/v3/klines?symbol=${binanceSymbol}&interval=${interval}&limit=${limit}`, { signal: controller.signal });
+        clearTimeout(timeoutId);
+        if (!res.ok) throw new Error(`Binance HTTP ${res.status}`);
+        const raw = await res.json();
+        return raw.map((k) => ({ time: Math.floor(k[0] / 1000), open: Number(parseFloat(k[1]).toFixed(decimals)), high: Number(parseFloat(k[2]).toFixed(decimals)), low: Number(parseFloat(k[3]).toFixed(decimals)), close: Number(parseFloat(k[4]).toFixed(decimals)) }));
+      } catch (e) { clearTimeout(timeoutId); throw e; }
+    } 
+
+function setSubPaneVisibility(visible) {
+      appState.subPaneVisible = visible;
+      const rsiWrap = document.getElementById('rsiChartWrapper'), mainWrap = document.getElementById('mainChartWrapper');
+      if (rsiWrap && mainWrap) {
+        rsiWrap.classList.toggle('hidden', !visible);
+        mainWrap.classList.toggle('flex-[68]', visible);
+        mainWrap.classList.toggle('flex-1', !visible);
+      }
+      applySmartChartMargins();
+    }
+
+    function clearOverlaySeries() {
+      appState.indicatorItems.forEach((item) => { if (item.series && mainChart) { try { mainChart.removeSeries(item.series); } catch (e) {} } });
+      appState.indicatorItems = []; appState.markers = [];
+      if (candleSeries) candleSeries.setMarkers([]);
+    }
+
+    function renderIndicatorLegends() {
+      const container = document.getElementById('indicatorLegends');
+      if (!container) return;
+      container.innerHTML = '';
+      appState.indicatorItems.forEach((item) => {
+        const lastPt = item.data && item.data.length ? item.data[item.data.length - 1].value : '';
+        const row = document.createElement('div');
+        row.className = `inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#131722]/85 backdrop-blur-sm border border-[#2a2e39]/80 ${item.visible ? 'opacity-100' : 'opacity-50'}`;
+        row.innerHTML = `<span class="w-2 h-2 rounded-full shrink-0" style="background-color:${item.color}"></span><span class="text-[#d1d4dc] font-semibold">${item.name}</span><span class="font-bold" style="color:${item.color}">${lastPt}</span><button type="button" data-action="toggle-line" data-id="${item.id}" class="ml-0.5 w-4 h-4 rounded hover:bg-[#2a2e39] text-[#9ca3af] hover:text-white flex items-center justify-center cursor-pointer"><i class="fa-regular ${item.visible ? 'fa-eye' : 'fa-eye-slash'} text-[9px] pointer-events-none"></i></button><button type="button" data-action="remove-line" data-id="${item.id}" class="w-4 h-4 rounded hover:bg-[#f23645]/20 text-[#9ca3af] hover:text-[#f23645] flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark text-[9px] pointer-events-none"></i></button>`;
+        container.appendChild(row);
+      });
+      if (appState.markers.length > 0) {
+        const sigRow = document.createElement('div');
+        sigRow.className = `inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#131722]/85 backdrop-blur-sm border border-[#2962ff]/40 ${appState.markersVisible ? 'opacity-100' : 'opacity-50'}`;
+        sigRow.innerHTML = `<span class="w-2 h-2 rounded-full bg-[#089981] shrink-0"></span><span class="text-[#60a5fa] font-semibold">Signals (${appState.markers.length})</span><button type="button" data-action="toggle-signals" class="ml-0.5 w-4 h-4 rounded hover:bg-[#2a2e39] text-[#9ca3af] hover:text-white flex items-center justify-center cursor-pointer"><i class="fa-regular ${appState.markersVisible ? 'fa-eye' : 'fa-eye-slash'} text-[9px] pointer-events-none"></i></button><button type="button" data-action="remove-signals" class="w-4 h-4 rounded hover:bg-[#f23645]/20 text-[#9ca3af] hover:text-[#f23645] flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark text-[9px] pointer-events-none"></i></button>`;
+        container.appendChild(sigRow);
+      }
+    }
+
+    function toggleSingleIndicator(id) {
+      const target = appState.indicatorItems.find(i => i.id === id);
+      if (!target) return;
+      target.visible = !target.visible;
+      if (target.series) target.series.applyOptions({ visible: target.visible });
+      renderIndicatorLegends();
+    }
+
+    function removeSingleIndicator(id) {
+      const idx = appState.indicatorItems.findIndex(i => i.id === id);
+      if (idx === -1) return;
+      const target = appState.indicatorItems[idx];
+      if (target.series && mainChart) { try { mainChart.removeSeries(target.series); } catch (e) {} }
+      appState.indicatorItems.splice(idx, 1);
+      renderIndicatorLegends();
+      showToast(`ลบเส้น ${target.name} ออกแล้ว`);
+    }
+
+    function toggleSignalsVisibility() {
+      appState.markersVisible = !appState.markersVisible;
+      if (candleSeries) candleSeries.setMarkers(appState.markersVisible ? appState.markers : []);
+      renderIndicatorLegends();
+    }
+
+    function removeSignalsOnly() {
+      appState.markers = [];
+      if (candleSeries) candleSeries.setMarkers([]);
+      document.getElementById('backtestSummaryCard').classList.add('hidden');
+      renderIndicatorLegends();
+      showToast('ลบสัญญาณ BUY/SELL ออกแล้ว');
+    }
+
+    function clearAllChartElements(notify = false) {
+      clearOverlaySeries(); appState.jsCode = ''; renderIndicatorLegends();
+      document.getElementById('backtestSummaryCard').classList.add('hidden');
+      if (notify) showToast('ล้าง Indicator และสัญญาณทั้งหมดแล้ว');
+    }
+
+    function updateLegendValues() {
+      if (!appState.candles.length) return;
+      const cfg = SYMBOL_CONFIG[appState.symbol] || SYMBOL_CONFIG.XAUUSD;
+      const last = appState.candles[appState.candles.length - 1], prev = appState.candles.length > 1 ? appState.candles[appState.candles.length - 2] : last;
+      document.getElementById('legendSymbolTitle').textContent = `${appState.symbol} · ${appState.timeframe}`;
+      document.getElementById('legendO').textContent = last.open.toLocaleString('en-US', { minimumFractionDigits: cfg.decimals, maximumFractionDigits: cfg.decimals });
+      document.getElementById('legendH').textContent = last.high.toLocaleString('en-US', { minimumFractionDigits: cfg.decimals, maximumFractionDigits: cfg.decimals });
+      document.getElementById('legendL').textContent = last.low.toLocaleString('en-US', { minimumFractionDigits: cfg.decimals, maximumFractionDigits: cfg.decimals });
+      const cEl = document.getElementById('legendC');
+      cEl.textContent = last.close.toLocaleString('en-US', { minimumFractionDigits: cfg.decimals, maximumFractionDigits: cfg.decimals });
+      cEl.className = `${last.close >= prev.close ? 'text-[#089981]' : 'text-[#f23645]'} font-semibold ml-0.5`;
+      const diff = last.close - prev.close, pct = prev.close ? (diff / prev.close) * 100 : 0, chgEl = document.getElementById('legendChange');
+      chgEl.textContent = `${diff >= 0 ? '+' : ''}${diff.toFixed(cfg.decimals)} (${pct >= 0 ? '+' : ''}${pct.toFixed(2)}%)`;
+      chgEl.className = `${diff >= 0 ? 'text-[#089981]' : 'text-[#f23645]'} text-[10px]`;
+    }
+
+    function applyCandlesToCharts() {
+      if (!candleSeries || !linePriceSeries) return;
+      candleSeries.setData(appState.candles);
+      linePriceSeries.setData(appState.candles.map(c => ({ time: c.time, value: c.close })));
+      if (rsiSeries && appState.subPaneVisible) {
+        const rsiData = calcRSI(appState.candles, 14);
+        rsiSeries.setData(rsiData);
+        if (rsiData.length > 0) document.getElementById('subPaneVal').textContent = rsiData[rsiData.length - 1].value.toFixed(2);
+      }
+      updateLegendValues();
+      if (appState.jsCode && appState.indicatorsVisible) executeCustomJsCode(appState.jsCode);
+      mainChart.timeScale().fitContent();
+      if (appState.subPaneVisible && rsiChart) rsiChart.timeScale().fitContent();
+    }
+
+    async function loadSymbolData() {
+      if (appState.replayActive) exitBarReplay(false);
+      stopRealtimeStreams();
+      const cfg = SYMBOL_CONFIG[appState.symbol] || SYMBOL_CONFIG.XAUUSD, interval = BINANCE_INTERVAL_MAP[appState.timeframe] || '5m';
+      if (cfg.binanceSymbol) {
+        try {
+          setFeedBadge(false, 'กำลังโหลด BINANCE...');
+          const klines = await fetchBinanceCandles(cfg.binanceSymbol, appState.timeframe, cfg.decimals, 200);
+          appState.candles = klines;
+          setFeedBadge(true, `BINANCE LIVE · ${cfg.binanceSymbol}`);
+          applyCandlesToCharts();
+          connectBinanceWebSocket(cfg.binanceSymbol, interval, cfg.decimals);
+          return;
+        } catch (err) {}
+      }
+      appState.candles = generateMockCandles(appState.symbol, appState.timeframe, 180);
+      setFeedBadge(false, cfg.binanceSymbol ? 'PREVIEW · BINANCE READY' : 'SIMULATED LIVE');
+      applyCandlesToCharts();
+      startSimulatedLiveTick();
+    }
+
+    function renderReplaySlice() {
+      if (!appState.replayActive || !appState.fullCandlesBackup.length) return;
+      const total = appState.fullCandlesBackup.length, idx = Math.max(20, Math.min(total, appState.replayIndex));
+      appState.replayIndex = idx; appState.candles = appState.fullCandlesBackup.slice(0, idx);
+      const progEl = document.getElementById('replayProgressText');
+      if (progEl) progEl.textContent = `${idx}/${total}`;
+      candleSeries.setData(appState.candles);
+      linePriceSeries.setData(appState.candles.map(c => ({ time: c.time, value: c.close })));
+      if (rsiSeries && appState.subPaneVisible) {
+        const rsiData = calcRSI(appState.candles, 14);
+        rsiSeries.setData(rsiData);
+        if (rsiData.length > 0) document.getElementById('subPaneVal').textContent = rsiData[rsiData.length - 1].value.toFixed(2);
+      }
+      updateLegendValues();
+      if (appState.jsCode && appState.indicatorsVisible) executeCustomJsCode(appState.jsCode);
+    }
+
+    function stopReplayAutoPlay() {
+      appState.replayPlaying = false;
+      if (replayTimer) { clearInterval(replayTimer); replayTimer = null; }
+      const icon = document.getElementById('replayPlayIcon');
+      if (icon) icon.className = 'fa-solid fa-play text-[11px] pointer-events-none';
+    }
+
+    function toggleReplayAutoPlay() {
+      if (!appState.replayActive) return;
+      if (appState.replayPlaying) { stopReplayAutoPlay(); return; }
+      if (appState.replayIndex >= appState.fullCandlesBackup.length) appState.replayIndex = Math.max(25, appState.fullCandlesBackup.length - 45);
+      appState.replayPlaying = true;
+      const icon = document.getElementById('replayPlayIcon');
+      if (icon) icon.className = 'fa-solid fa-pause text-[11px] pointer-events-none';
+      replayTimer = setInterval(() => {
+        if (appState.replayIndex >= appState.fullCandlesBackup.length) { stopReplayAutoPlay(); showToast('เล่น Replay ถึงแท่งปัจจุบันแล้ว'); return; }
+        appState.replayIndex++; renderReplaySlice();
+      }, Math.round(700 / appState.replaySpeed));
+    }
+
+    function enterBarReplay() {
+      if (appState.candles.length < 30) { showToast('ข้อมูลแท่งเทียนน้อยเกินไปสำหรับ Replay'); return; }
+      appState.replayActive = true; appState.fullCandlesBackup = [...appState.candles];
+      appState.replayIndex = Math.max(25, appState.fullCandlesBackup.length - 40);
+      document.getElementById('replayControlBar').classList.remove('hidden');
+      document.getElementById('btnBarReplay').classList.add('border-[#38bdf8]', 'text-[#38bdf8]');
+      setFeedBadge(false, 'BAR REPLAY MODE');
+      renderReplaySlice();
+      showToast('เปิดโหมด Bar Replay: กด ▶ เพื่อดูแท่งเทียนเปิดทีละแท่ง');
+    }
+
+    function exitBarReplay(restoreChart = true) {
+      stopReplayAutoPlay(); appState.replayActive = false;
+      document.getElementById('replayControlBar').classList.add('hidden');
+      document.getElementById('btnBarReplay').classList.remove('border-[#38bdf8]', 'text-[#38bdf8]');
+      if (restoreChart && appState.fullCandlesBackup.length) {
+        appState.candles = [...appState.fullCandlesBackup]; appState.fullCandlesBackup = [];
+        setFeedBadge(appState.isLiveBinance, appState.isLiveBinance ? 'BINANCE LIVE' : 'SIMULATED LIVE');
+        applyCandlesToCharts(); showToast('ออกจากโหมด Bar Replay แล้ว');
+      }
+    }
+
+    function sanitizeSeriesPoints(points) {
+      if (!Array.isArray(points)) return [];
+      const seen = new Set();
+      return points.filter(p => p && typeof p.time === 'number' && typeof p.value === 'number' && Number.isFinite(p.value) && !seen.has(p.time) && seen.add(p.time)).sort((a, b) => a.time - b.time);
+    }
+
+    function computeBacktestStats(markers) {
+      const btCard = document.getElementById('backtestSummaryCard');
+      if (!Array.isArray(markers) || markers.length < 2) { if (btCard) btCard.classList.add('hidden'); return; }
+      if (btCard) btCard.classList.remove('hidden');
+      const priceMap = new Map(appState.candles.map(c => [c.time, c.close]));
+      let wins = 0, trades = 0, grossProfit = 0, grossLoss = 0, equity = 100, peak = 100, maxDd = 0;
+      for (let i = 0; i < markers.length - 1; i++) {
+        const cur = markers[i], nxt = markers[i + 1], p1 = priceMap.get(cur.time), p2 = priceMap.get(nxt.time);
+        if (!p1 || !p2) continue;
+        const isBuy = (cur.text || '').toUpperCase().includes('BUY') || cur.position === 'belowBar';
+        const retPct = isBuy ? ((p2 - p1) / p1) * 100 * 10 : ((p1 - p2) / p1) * 100 * 10;
+        trades++;
+        if (retPct > 0) { wins++; grossProfit += retPct; } else { grossLoss += Math.abs(retPct); }
+        equity += retPct; if (equity > peak) peak = equity;
+        const dd = ((equity - peak) / peak) * 100; if (dd < maxDd) maxDd = dd;
+      }
+      const netPct = equity - 100, winRate = trades ? (wins / trades) * 100 : 0, pf = grossLoss > 0 ? grossProfit / grossLoss : grossProfit > 0 ? 3.5 : 1.0;
+      document.getElementById('btTradesCount').textContent = `${trades} เทรด`;
+      const netEl = document.getElementById('btNetProfit');
+      netEl.textContent = `${netPct >= 0 ? '+' : ''}${netPct.toFixed(2)}%`;
+      netEl.className = `font-mono font-bold text-[12px] ${netPct >= 0 ? 'text-[#089981]' : 'text-[#f23645]'}`;
+      document.getElementById('btWinRate').textContent = `${winRate.toFixed(1)}%`;
+      document.getElementById('btProfitFactor').textContent = pf.toFixed(2);
+      document.getElementById('btMaxDd').textContent = `${maxDd.toFixed(2)}%`;
+    }
+
+    function renderStrategyOutput(output) {
+      appState.indicatorsVisible = true; appState.markersVisible = true; setSubPaneVisibility(true); clearOverlaySeries();
+      const validTimes = new Set(appState.candles.map(c => c.time)), lines = Array.isArray(output.lines) ? output.lines : [];
+      lines.forEach((line, index) => {
+        const cleanPts = sanitizeSeriesPoints(line.data).filter(p => validTimes.has(p.time));
+        if (!cleanPts.length) return;
+        const color = line.color || '#2962ff', width = line.width || 2;
+        const s = mainChart.addLineSeries({ color, lineWidth: width, priceLineVisible: false, lastValueVisible: false });
+        s.setData(cleanPts);
+        appState.indicatorItems.push({ id: `ind_${Date.now()}_${index}`, name: line.name || `Line ${index + 1}`, color, width, data: cleanPts, series: s, visible: true });
+      });
+      const rawMarkers = Array.isArray(output.markers) ? output.markers : [];
+      const cleanMarkers = rawMarkers.filter(m => m && validTimes.has(m.time)).sort((a, b) => a.time - b.time).map(m => ({ time: m.time, position: m.position || 'belowBar', color: m.color || '#089981', shape: m.shape || 'arrowUp', text: m.text || 'BUY' }));
+      appState.markers = cleanMarkers; candleSeries.setMarkers(cleanMarkers);
+      renderIndicatorLegends(); computeBacktestStats(cleanMarkers);
+    }
+
+    function executeCustomJsCode(jsCodeStr) {
+      if (!jsCodeStr || !jsCodeStr.trim()) return;
+      try {
+        const runner = new Function(`${jsCodeStr}; return runStrategy;`)();
+        const result = runner(appState.candles);
+        if (result && typeof result === 'object') renderStrategyOutput(result);
+      } catch (err) { showToast('โค้ดคำนวณมีข้อผิดพลาด ลองรันใหม่อีกครั้ง'); }
+    }
+
+    function clearAttachedMedia() {
+      appState.attachedImages = []; appState.attachedMediaType = null; document.getElementById('mediaFileInput').value = '';
+      const bar = document.getElementById('mediaPreviewBar'); bar.classList.add('hidden'); bar.classList.remove('flex');
+    }
+
+    function extractVideoFrames(file, frameCount = 4) {
+      return new Promise((resolve, reject) => {
+        const video = document.createElement('video');
+        video.preload = 'metadata'; video.muted = true; video.playsInline = true;
+        const url = URL.createObjectURL(file); video.src = url;
+        video.onloadedmetadata = async () => {
+          const duration = video.duration || 1, canvas = document.createElement('canvas');
+          const scale = Math.min(1, 768 / (video.videoWidth || 768));
+          canvas.width = Math.round((video.videoWidth || 768) * scale); canvas.height = Math.round((video.videoHeight || 432) * scale);
+          const ctx = canvas.getContext('2d'), frames = [];
+          for (let i = 0; i < frameCount; i++) {
+            const targetTime = Math.min(duration - 0.05, Math.max(0.05, (duration * (i + 0.5)) / frameCount));
+            await new Promise((resSeek) => { video.currentTime = targetTime; video.onseeked = () => { ctx.drawImage(video, 0, 0, canvas.width, canvas.height); frames.push(canvas.toDataURL('image/jpeg', 0.72)); resSeek(); }; });
+          }
+          URL.revokeObjectURL(url); resolve(frames);
+        };
+        video.onerror = () => { URL.revokeObjectURL(url); reject(new Error('ไม่สามารถอ่านไฟล์วิดีโอนี้ได้')); };
+      });
+    }
+
+    function readImageFile(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas'), scale = Math.min(1, 960 / img.width);
+            canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve([canvas.toDataURL('image/jpeg', 0.8)]);
+          };
+          img.onerror = reject; img.src = reader.result;
+        };
+        reader.onerror = reject; reader.readAsDataURL(file);
+      });
+    }
+
+    async function runAiCommand(customPrompt) {
+      const inputEl = document.getElementById('aiPromptInput');
+      const prompt = (customPrompt !== undefined ? customPrompt : inputEl.value).trim();
+      if (!prompt && appState.attachedImages.length === 0) { showToast('กรุณาพิมพ์คำสั่ง หรือแนบคลิป/รูปภาพก่อนกดรัน'); return; }
+      const btnRun = document.getElementById('btnRunAi'), btnIcon = document.getElementById('runBtnIcon'), btnText = document.getElementById('runBtnText');
+      btnRun.disabled = true; btnIcon.className = 'spinner'; btnText.textContent = 'กำลังคิด...';
+      document.getElementById('aiStatusIconBox').className = 'w-6 h-6 rounded-full bg-[#2962ff]/20 text-[#60a5fa] flex items-center justify-center shrink-0 mt-0.5';
+      document.getElementById('aiStatusIcon').className = 'fa-solid fa-robot text-xs animate-pulse';
+      document.getElementById('aiStatusTitle').textContent = appState.attachedMediaType === 'video' ? 'กำลังแกะเส้น Indicator จากคลิป...' : 'กำลังสร้างเส้น Indicator...';
+      document.getElementById('aiStatusDesc').textContent = 'กำลังคำนวณเส้นตามต้นฉบับและสร้างโค้ด Pine Script v5';
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: prompt || 'วิเคราะห์คลิป/ภาพนี้และสร้างเฉพาะเส้น Indicator ตามต้นฉบับ (ไม่ต้องใส่สัญญาณ BUY/SELL)', images: appState.attachedImages, mediaType: appState.attachedMediaType })
+        });
+        const data = await res.json();
+        if (!res.ok || data.error) throw new Error(data.error || 'เชื่อมต่อ API ไม่สำเร็จ');
+        if (data.jsCode) { appState.jsCode = data.jsCode; executeCustomJsCode(data.jsCode); }
+        if (data.pineScript) appState.pineScript = data.pineScript;
+        document.getElementById('aiStatusIconBox').className = 'w-6 h-6 rounded-full bg-[#089981]/20 text-[#089981] flex items-center justify-center shrink-0 mt-0.5';
+        document.getElementById('aiStatusIcon').className = 'fa-solid fa-check text-xs';
+        document.getElementById('aiStatusTitle').textContent = data.title || 'สร้าง Indicator สำเร็จ!';
+        document.getElementById('aiStatusDesc').textContent = data.explanation || 'วาดเส้น Indicator ลงบนกราฟเรียบร้อย';
+        inputEl.value = ''; clearAttachedMedia(); showToast('อัปเดต Indicator บนกราฟเรียบร้อย!');
+      } catch (err) {
+        document.getElementById('aiStatusIconBox').className = 'w-6 h-6 rounded-full bg-[#f23645]/20 text-[#f23645] flex items-center justify-center shrink-0 mt-0.5';
+        document.getElementById('aiStatusIcon').className = 'fa-solid fa-triangle-exclamation text-xs';
+        document.getElementById('aiStatusTitle').textContent = 'สร้างไม่สำเร็จ';
+        document.getElementById('aiStatusDesc').textContent = err.message;
+        showToast(err.message);
+      } finally { btnRun.disabled = false; btnIcon.className = 'fa-regular fa-paper-plane text-xs pointer-events-none'; btnText.textContent = 'รัน'; }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initCharts(); loadSymbolData();
+      document.getElementById('indicatorLegends').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.getAttribute('data-action'), id = btn.getAttribute('data-id');
+        if (action === 'toggle-line' && id) toggleSingleIndicator(id);
+        else if (action === 'remove-line' && id) removeSingleIndicator(id);
+        else if (action === 'toggle-signals') toggleSignalsVisibility();
+        else if (action === 'remove-signals') removeSignalsOnly();
+      });
+      document.getElementById('btnToggleRsiEye').addEventListener('click', () => {
+        appState.rsiLineVisible = !appState.rsiLineVisible;
+        if (rsiSeries) rsiSeries.applyOptions({ visible: appState.rsiLineVisible });
+        document.getElementById('rsiEyeIcon').className = appState.rsiLineVisible ? 'fa-regular fa-eye text-[10px] pointer-events-none' : 'fa-regular fa-eye-slash text-[10px] pointer-events-none';
+      });
+      document.getElementById('btnRemoveRsiPane').addEventListener('click', () => { setSubPaneVisibility(false); showToast('ลบหน้าต่าง RSI 14 ออกแล้ว'); });
+      document.getElementById('symbolSelect').addEventListener('change', (e) => { appState.symbol = e.target.value; document.getElementById('footerSymbolLabel').textContent = appState.symbol; loadSymbolData(); });
+      document.getElementById('tfSelect').addEventListener('change', (e) => { appState.timeframe = e.target.value; document.getElementById('footerTfLabel').textContent = appState.timeframe; loadSymbolData(); });
+      document.getElementById('btnChartType').addEventListener('click', () => { appState.isLineMode = !appState.isLineMode; candleSeries.applyOptions({ visible: !appState.isLineMode }); linePriceSeries.applyOptions({ visible: appState.isLineMode }); });
+      document.getElementById('btnToggleIndicators').addEventListener('click', () => {
+        appState.indicatorsVisible = !appState.indicatorsVisible;
+        appState.indicatorItems.forEach((item) => { item.visible = appState.indicatorsVisible; if (item.series) item.series.applyOptions({ visible: item.visible }); });
+        appState.markersVisible = appState.indicatorsVisible;
+        if (candleSeries) candleSeries.setMarkers(appState.markersVisible ? appState.markers : []);
+        setSubPaneVisibility(appState.indicatorsVisible); renderIndicatorLegends();
+      });
+      document.getElementById('btnBarReplay').addEventListener('click', () => { if (appState.replayActive) exitBarReplay(true); else enterBarReplay(); });
+      document.getElementById('btnReplayPrev').addEventListener('click', () => { stopReplayAutoPlay(); if (appState.replayIndex > 20) { appState.replayIndex--; renderReplaySlice(); } });
+      document.getElementById('btnReplayNext').addEventListener('click', () => { stopReplayAutoPlay(); if (appState.replayIndex < appState.fullCandlesBackup.length) { appState.replayIndex++; renderReplaySlice(); } else showToast('ถึงแท่งปัจจุบันแล้ว'); });
+      document.getElementById('btnReplayPlayPause').addEventListener('click', toggleReplayAutoPlay);
+      document.getElementById('btnReplaySpeed').addEventListener('click', (e) => { const speeds = [1, 2, 4]; appState.replaySpeed = speeds[(speeds.indexOf(appState.replaySpeed) + 1) % speeds.length]; e.currentTarget.textContent = `${appState.replaySpeed}x`; if (appState.replayPlaying) { stopReplayAutoPlay(); toggleReplayAutoPlay(); } });
+      document.getElementById('btnExitReplay').addEventListener('click', () => exitBarReplay(true));
+      document.getElementById('btnClearAllTop').addEventListener('click', () => clearAllChartElements(true));
+      document.getElementById('btnClearStrategy').addEventListener('click', () => clearAllChartElements(true));
+      document.getElementById('btnClearAllFooter').addEventListener('click', () => clearAllChartElements(true));
+      document.getElementById('btnRefreshData').addEventListener('click', () => { loadSymbolData(); showToast('รีเฟรชข้อมูลกราฟใหม่แล้ว'); });
+      document.getElementById('btnFitChart').addEventListener('click', () => { userZoomScale = 1.0; applySmartChartMargins(); mainChart.timeScale().fitContent(); if (appState.subPaneVisible) rsiChart.timeScale().fitContent(); });
+      document.getElementById('btnCloseDrawer').addEventListener('click', () => toggleAiDrawer(false));
+      document.getElementById('floatingOpenAiBtn').addEventListener('click', () => toggleAiDrawer(true));
+      document.getElementById('btnToggleAiPill').addEventListener('click', () => toggleAiDrawer());
+      document.getElementById('btnMenuDrawer').addEventListener('click', () => toggleAiDrawer());
+      applySmartChartMargins();
+      document.querySelectorAll('.quick-chip').forEach((chip) => { chip.addEventListener('click', () => { const p = chip.getAttribute('data-prompt'); document.getElementById('aiPromptInput').value = p; runAiCommand(p); }); });
+      document.getElementById('btnAttachMedia').addEventListener('click', () => document.getElementById('mediaFileInput').click());
+      document.getElementById('mediaFileInput').addEventListener('change', async (e) => {
+        const file = e.target.files?.[0]; if (!file) return;
+        try {
+          showToast('กำลังเตรียมไฟล์สำหรับ AI...');
+          const isVideo = file.type.startsWith('video/');
+          const frames = isVideo ? await extractVideoFrames(file, 4) : await readImageFile(file);
+          appState.attachedImages = frames; appState.attachedMediaType = isVideo ? 'video' : 'image';
+          document.getElementById('mediaThumbImg').src = frames[0]; document.getElementById('mediaFileName').textContent = file.name;
+          document.getElementById('mediaFileMeta').textContent = isVideo ? `สกัด ${frames.length} เฟรมสำคัญจากคลิปพร้อมวิเคราะห์แล้ว` : 'เตรียมรูปภาพกราฟพร้อมวิเคราะห์แล้ว';
+          const bar = document.getElementById('mediaPreviewBar'); bar.classList.remove('hidden'); bar.classList.add('flex');
+          showToast(isVideo ? 'สกัดเฟรมจากคลิปสำเร็จ กดรันได้เลย!' : 'แนบรูปภาพสำเร็จ กดรันได้เลย!');
+        } catch (err) { showToast(err.message || 'ไม่สามารถอ่านไฟล์ได้'); }
+      });
+      document.getElementById('btnRemoveMedia').addEventListener('click', clearAttachedMedia);
+      document.getElementById('btnRunAi').addEventListener('click', () => runAiCommand());
+      document.getElementById('aiPromptInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') runAiCommand(); });
+      const openPineModal = () => { document.getElementById('pineCodeDisplay').textContent = appState.pineScript || '// ยังไม่มีโค้ด Pine Script'; document.getElementById('pineModal').classList.remove('hidden'); };
+      document.getElementById('btnViewPine').addEventListener('click', openPineModal);
+      document.getElementById('btnQuickCodeModal').addEventListener('click', openPineModal);
+      document.getElementById('btnClosePineModal').addEventListener('click', () => document.getElementById('pineModal').classList.add('hidden'));
+      document.getElementById('btnCopyPine').addEventListener('click', () => {
+        const ta = document.createElement('textarea'); ta.value = document.getElementById('pineCodeDisplay').textContent; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+        showToast('คัดลอกโค้ด Pine Script v5 แล้ว!');
+      });
+      document.getElementById('btnOpenProLib').addEventListener('click', () => document.getElementById('proLibModal').classList.remove('hidden'));
+      document.getElementById('btnCloseProLib').addEventListener('click', () => document.getElementById('proLibModal').classList.add('hidden'));
+      document.querySelectorAll('.pro-preset-card').forEach((card) => {
+        card.addEventListener('click', () => {
+          const preset = PRO_PRESETS[card.getAttribute('data-preset')]; if (!preset) return;
+          appState.jsCode = preset.jsCode; appState.pineScript = preset.pineScript; executeCustomJsCode(preset.jsCode);
+          document.getElementById('aiStatusIconBox').className = 'w-6 h-6 rounded-full bg-[#089981]/20 text-[#089981] flex items-center justify-center shrink-0 mt-0.5';
+          document.getElementById('aiStatusIcon').className = 'fa-solid fa-check text-xs';
+          document.getElementById('aiStatusTitle').textContent = preset.title;
+          document.getElementById('aiStatusDesc').textContent = preset.explanation;
+          document.getElementById('proLibModal').classList.add('hidden');
+          showToast(`โหลด ${preset.title} ลงกราฟแล้ว!`);
+        });
+      });
+    });
   </script>
 </body>
 </html>
-
+            
