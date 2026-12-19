@@ -4,194 +4,175 @@
 <meta charset="UTF-8">
 <script>window.onerror=function(m,u,l,c){var d=document.createElement('pre');d.style.cssText='position:fixed;z-index:99999;top:0;left:0;right:0;background:#900;color:#fff;font-size:11px;padding:6px;white-space:pre-wrap';d.textContent=m+' @ บรรทัด '+l+':'+c;(document.body||document.documentElement).appendChild(d)};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>KURO QUANT AI — จำลอง</title>
-<meta name="claude:search" content="Mobile-first dark trading chart simulator with candlesticks, RSI pane, indicator overlays (EMA, Bollinger, SuperTrend, Donchian), bar replay and a mocked AI indicator builder. Resembles a TradingView-style charting app.">
+<title>KURO CHART</title>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 <style>
-:root{--bg:#131722;--p:#1e222d;--b:#2a2e39;--t:#d1d4dc;--m:#9ca3af;--bl:#2962ff;--g:#089981;--r:#f23645;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--bg:#131722;--p:#1e222d;--b:#2a2e39;--t:#d1d4dc;--m:#9ca3af;--ac:#2962ff;--up:#26a69a;--dn:#ef5350}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--t);font-family:Inter,-apple-system,sans-serif;overflow:hidden}
-body{display:flex;flex-direction:column}
-.bar{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--b);flex-shrink:0;overflow-x:auto}
-.bar::-webkit-scrollbar{display:none}
-button,select{background:var(--p);color:var(--t);border:1px solid var(--b);border-radius:6px;padding:5px 9px;font-size:12px;cursor:pointer;white-space:nowrap}
-button:active{background:var(--b)}
-.pri{background:var(--bl);border-color:var(--bl);color:#fff;font-weight:600}
-.logo{font-weight:700;font-size:13px;color:#fff}.logo b{color:var(--bl)}
-#charts{flex:1;display:flex;flex-direction:column;min-height:0;position:relative}
-#mw{flex:68;position:relative;min-height:120px;border-bottom:1px solid var(--b)}
-#rw{flex:32;position:relative;min-height:70px}
-#mc,#rc{position:absolute;inset:0}
-.ov{position:absolute;top:6px;left:8px;z-index:5;font:11px monospace;display:flex;flex-direction:column;gap:3px;max-width:88%;pointer-events:none}
-.chip{display:inline-flex;gap:6px;align-items:center;background:#131722d9;border:1px solid var(--b);border-radius:5px;padding:2px 6px;width:fit-content}
-.chip i{width:8px;height:8px;border-radius:50%;display:inline-block}
-.chip button{padding:3px 7px;border:0;background:none;color:var(--m);pointer-events:auto}
-#rp{position:absolute;top:6px;right:8px;z-index:6;display:none;gap:4px;align-items:center;background:#1e222df2;border:1px solid #38bdf8;border-radius:10px;padding:4px 6px;font:11px monospace}
-#rl{position:absolute;top:4px;left:8px;z-index:5;font:11px monospace;background:#131722d9;border:1px solid var(--b);border-radius:5px;padding:2px 6px}
-#drawer{background:var(--p);border-top:1px solid var(--b);padding:10px;display:flex;flex-direction:column;gap:8px;flex-shrink:0;max-height:42vh;overflow-y:auto}
-#drawer.h{display:none}
-#st{display:flex;justify-content:space-between;gap:8px;align-items:center;background:var(--bg);border:1px solid var(--b);border-radius:10px;padding:8px}
-#st .tt{font-size:12px;font-weight:600;color:#fff}#st .dd{font-size:11px;color:var(--m)}
-.chips{display:flex;gap:6px;overflow-x:auto}.chips::-webkit-scrollbar{display:none}
-.row{display:flex;gap:6px}
-input[type=text]{flex:1;min-width:0;height:36px;background:var(--bg);border:1px solid var(--b);border-radius:10px;color:#fff;padding:0 10px;font-size:13px;user-select:text}
-.modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:12px;z-index:50}
-.modal.o{display:flex}
-.mb{background:var(--p);border:1px solid var(--b);border-radius:14px;width:100%;max-width:520px;max-height:80vh;display:flex;flex-direction:column;overflow:hidden}
-.mh{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid var(--b);font-weight:700;font-size:13px}
-.mc{padding:10px;overflow:auto;display:flex;flex-direction:column;gap:8px}
-.mc pre{margin:0;font:11px/1.5 monospace;color:#a5f3fc;white-space:pre-wrap}
-.card{text-align:left;padding:10px;border-radius:10px;width:100%}.card b{font-size:12px;color:#fff}.card p{margin:4px 0 0;font-size:11px;color:var(--m)}
-#toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--b);color:#fff;padding:6px 14px;border-radius:999px;font-size:12px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:99}
-.pill{font:10px monospace;padding:1px 6px;border-radius:4px;border:1px solid}
-.sim{color:#f59e0b;background:#f59e0b26}.liv{color:var(--g);background:#08998126}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--t);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans Thai",Inter,sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column;height:100dvh;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0)}
+button,input{font:inherit;color:inherit}
+button{background:none;border:1px solid var(--b);border-radius:8px;padding:5px 10px;cursor:pointer;white-space:nowrap}
+button:hover{background:var(--p)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+#tb{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--b);flex-shrink:0}
+#sym{font-weight:700;color:#fff}
+#tfs{display:flex;gap:2px;flex:1;min-width:0;overflow-x:auto}
+#tfs::-webkit-scrollbar{display:none}
+#tfs button{border:0;color:var(--m);padding:5px 9px}
+@media(max-width:560px){#tb{flex-wrap:wrap}#sym{order:1}#st{order:2;margin-left:auto}#tfs{order:3;flex-basis:100%}#tfs button{flex:1}}
+#tfs button.on{background:var(--p);color:#fff;font-weight:600}
+.pill{font-size:12px;padding:3px 10px;border-radius:999px;display:flex;align-items:center;gap:6px}
+.pill i{width:8px;height:8px;border-radius:50%;background:#f59e0b;display:inline-block}
+.pill.live i{background:var(--up)}.pill.err i{background:var(--dn)}
+#cw{position:relative;flex:1;min-height:0}
+#chart{position:absolute;inset:0}
+#lg{position:absolute;top:6px;left:10px;z-index:5;font:12px ui-monospace,"JetBrains Mono",monospace;pointer-events:none;max-width:calc(100% - 90px)}
+#lg b{color:#fff;font-family:inherit}
+#msg{position:absolute;inset:0;z-index:6;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px;background:var(--bg)}
+#msg.o{display:flex}#msg p{margin:0;max-width:420px;color:var(--m)}#msg h3{margin:0;color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.pri{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}.pri:hover{background:var(--ac);filter:brightness(.92)}
+.sheet{position:fixed;inset:0;z-index:50;background:#0008;display:none;align-items:flex-end;justify-content:center}
+.sheet.o{display:flex}
+.sb{background:var(--p);border:1px solid var(--b);border-radius:16px 16px 0 0;width:100%;max-width:560px;max-height:82dvh;display:flex;flex-direction:column}
+@media(min-width:700px){.sheet{align-items:center}.sb{border-radius:16px}}
+.sh{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--b);font-weight:600}
+.sh button{border:0;font-size:18px;padding:0 6px}
+.sc{padding:10px 14px 14px;overflow:auto}
+#q{width:100%;background:var(--bg);border:1px solid var(--b);border-radius:10px;padding:8px 10px;outline:0;margin-bottom:8px;text-transform:uppercase}
+#sl button{display:block;width:100%;text-align:left;border:0;border-radius:8px;padding:8px 10px}
+#sl button small{color:var(--m);margin-left:6px}
+.dg{font:12px/1.55 ui-monospace,"JetBrains Mono",monospace;white-space:pre-wrap;word-break:break-word}
+.dg .ok{color:var(--up)}.dg .no{color:var(--dn)}.dg .h{color:var(--m);display:block;margin-top:8px}
+#toast{position:fixed;top:56px;left:50%;transform:translateX(-50%);background:#fff;color:#131722;padding:6px 14px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:99}
 </style>
 </head>
 <body>
-<div class="bar" style="justify-content:space-between">
-  <span class="logo">KURO QUANT <b>AI</b></span>
-  <span class="pill sim" id="feed">จำลอง (SIMULATED)</span>
+<div id="tb">
+  <button id="sym">BTCUSDT ▾</button>
+  <div id="tfs"></div>
+  <button class="pill" id="st"><i></i><span>กำลังเชื่อมต่อ</span></button>
 </div>
-<div class="bar">
-  <select id="sym"><option>XAUUSD</option><option>BTCUSDT</option><option>ETHUSDT</option><option>SOLUSDT</option><option>BNBUSDT</option><option>EURUSD</option><option>NAS100</option></select>
-  <select id="tf"><option>1m</option><option selected>5m</option><option>15m</option><option>1h</option><option>4h</option><option>1D</option></select>
-  <button id="bType">แท่ง/เส้น</button>
-  <button id="bFx">fx</button>
-  <button id="bRep">⏪ Replay</button>
-  <button id="bPro">Pro Library</button>
-  <button id="bFit">ขยายพอดี</button>
-  <button id="bClr">ล้าง</button>
+<div id="cw">
+  <div id="chart"></div>
+  <div id="lg"></div>
+  <div id="msg"><h3 id="mt"></h3><p id="mp"></p><div class="row"><button class="pri" id="retry">ลองใหม่</button><button id="mdiag">ดูรายละเอียด</button></div></div>
 </div>
-<div id="charts">
-  <div id="mw">
-    <div id="mc"></div>
-    <div class="ov">
-      <div><b id="ttl" style="color:#fff">XAUUSD · 5m</b></div>
-      <div id="ohlc"></div>
-      <div id="legs" style="display:flex;flex-direction:column;gap:3px"></div>
-    </div>
-    <div id="rp">
-      <span style="color:#38bdf8">REPLAY <span id="rprog"></span></span>
-      <button id="rPrev">◀</button><button id="rPlay" class="pri">▶</button><button id="rNext">▶|</button><button id="rSpd">1x</button><button id="rX">✕</button>
-    </div>
-  </div>
-  <div id="rw"><div id="rc"></div><div id="rl">RSI 14 <b id="rv" style="color:#a855f7"></b> <button id="rHide" style="padding:0 5px;border:0">✕</button></div></div>
-</div>
-<div id="drawer">
-  <div id="st">
-    <div><div class="tt" id="stT">พร้อมใช้งาน</div><div class="dd" id="stD">เลือก Pro Library หรือพิมพ์สั่ง (AI ในหน้านี้เป็นตัวจำลอง ไม่ได้ต่อ NVIDIA NIM)</div></div>
-    <div class="row"><button id="bPine">Pine</button></div>
-  </div>
-  <div class="chips">
-    <button class="q" data-p="สร้างเส้น SuperTrend ATR 10 คูณ 3">✨ SuperTrend</button>
-    <button class="q" data-p="สร้างเส้น EMA 9 และ EMA 21">📈 EMA 9/21</button>
-    <button class="q" data-p="สร้างเส้น Donchian Channel 20 แท่ง">🚀 Donchian</button>
-    <button class="q" data-p="สร้างเส้น Bollinger Bands 20 คูณ 2">🎯 Bollinger</button>
-    <button class="q" data-p="สร้างเส้น EMA 20/50 พร้อมเพิ่มสัญญาณ BUY/SELL">⚡ BUY/SELL</button>
-  </div>
-  <div class="row"><input type="text" id="inp" placeholder="พิมพ์สั่งเส้น เช่น supertrend, bollinger..."><button class="pri" id="bRun">รัน</button></div>
-</div>
-<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-top:1px solid var(--b);flex-shrink:0;font-size:12px">
-  <span id="fs">XAUUSD · 5m</span><button id="bAi">ซ่อน AI</button><span style="color:var(--m)">Sim v1</span>
-</div>
-
-<div class="modal" id="mPine"><div class="mb"><div class="mh">Pine Script v5<span><button id="bCopy">คัดลอก</button> <button class="x">✕</button></span></div><div class="mc"><pre id="pineTxt"></pre></div></div></div>
-<div class="modal" id="mPro"><div class="mb"><div class="mh">Pro Quant Library<button class="x">✕</button></div><div class="mc">
-  <button class="card pro" data-k="smc"><b>🏛️ SMC (Swing High/Low + EQ 50%)</b><p>จริงๆ คือ Donchian 25 แท่ง + เส้นกลาง</p></button>
-  <button class="card pro" data-k="liq"><b>🌊 Liquidity BSL/SSL</b><p>High/Low 40 แท่ง + จุดกลาง</p></button>
-  <button class="card pro" data-k="rib"><b>⚡ Trend Ribbon 8/13/21/34/55</b><p>EMA แบบ Fibonacci 5 เส้น</p></button>
-  <button class="card pro" data-k="st"><b>🛡️ SuperTrend (10, 3)</b><p>Trailing stop จาก ATR</p></button>
-</div></div></div>
+<div class="sheet" id="symSheet"><div class="sb"><div class="sh"><span>เลือกสัญลักษณ์</span><button data-close aria-label="ปิด">✕</button></div><div class="sc"><input id="q" placeholder="พิมพ์ชื่อคู่เหรียญ เช่น BTCUSDT" autocomplete="off" autocapitalize="characters" spellcheck="false"><div id="sl"></div></div></div></div>
+<div class="sheet" id="dgSheet"><div class="sb"><div class="sh"><span>สถานะการเชื่อมต่อ Binance</span><button data-close aria-label="ปิด">✕</button></div><div class="sc"><div class="dg" id="dg"></div><div class="row" style="margin-top:12px"><button class="pri" id="dgRetry">เชื่อมต่อใหม่</button><button id="dgCopy">คัดลอกรายงาน</button></div></div></div></div>
 <div id="toast"></div>
+
 <script>
 const $=id=>document.getElementById(id);
-const CFG={XAUUSD:{b:3635,v:4.5,d:2},BTCUSDT:{b:94250,v:180,d:2},ETHUSDT:{b:3340,v:12,d:2},SOLUSDT:{b:195,v:1.5,d:2},BNBUSDT:{b:685,v:3.2,d:2},EURUSD:{b:1.0845,v:.0012,d:4},NAS100:{b:21450,v:45,d:2}};
-const TF={'1m':60,'5m':300,'15m':900,'1h':3600,'4h':14400,'1D':86400};
-const S={zm:0,tok:0,gen:0,code:null,live:false,busy:0,sym:'XAUUSD',tf:'5m',c:[],full:[],rep:false,ri:0,rplay:false,rspd:1,line:false,pine:'',inds:[],mk:[],rsiOn:true,fx:true,run:null};
-let chart,cs,ls,rchart,rs,live,rtimer,tt,ws=null,wsGen=0,lastInd=0;
+const REST=['https://api.binance.com','https://data-api.binance.vision','https://api1.binance.com','https://api2.binance.com','https://api3.binance.com'];
+const WSH=['wss://stream.binance.com:9443','wss://data-stream.binance.vision','wss://stream.binance.com:443'];
+const TFS=[['1m','1m'],['5m','5m'],['15m','15m'],['1h','1h'],['4h','4h'],['1D','1d'],['1W','1w']];
+const POP=[['BTCUSDT','Bitcoin'],['ETHUSDT','Ethereum'],['BNBUSDT','BNB'],['SOLUSDT','Solana'],['XRPUSDT','XRP'],['DOGEUSDT','Dogecoin'],['ADAUSDT','Cardano'],['AVAXUSDT','Avalanche'],['LINKUSDT','Chainlink'],['TRXUSDT','TRON'],['DOTUSDT','Polkadot'],['LTCUSDT','Litecoin'],['PAXGUSDT','PAX Gold (ราคาทอง)']];
+const IV=Object.fromEntries(TFS);
+const LS={g:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const saved=(()=>{try{return JSON.parse(LS.g('kuro_chart'))||{}}catch(e){return{}}})();
+const S={sym:/^[A-Z0-9]{5,20}$/.test(saved.sym||'')?saved.sym:'BTCUSDT',tf:IV[saved.tf]?saved.tf:'5m',data:[],vol:[],tok:0,ws:null,wsGen:0,ri:0,wi:0,msgs:0,lastMsg:0,wsOpen:false,loading:false,noMore:false,cool:0,state:'connecting',err:''};
+const DG=[];let chart,cs,vs,tt;
+const p2=n=>String(n).padStart(2,'0'),host=u=>u.replace(/^\w+:\/\//,'');
+function toast(m){const t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>t.style.opacity=0,2200)}
+function log(kind,h,ok,note){DG.push({t:Date.now(),kind,h,ok,note});if(DG.length>30)DG.shift()} 
+/* ---------- Binance REST (สลับโฮสต์สำรองอัตโนมัติ) ---------- */
+async function rest(path){let last;
+ for(let k=0;k<REST.length;k++){const i=(S.ri+k)%REST.length,t0=performance.now(),ct=new AbortController(),to=setTimeout(()=>ct.abort(),7000);
+  try{const r=await fetch(REST[i]+path,{signal:ct.signal});clearTimeout(to);
+   if(!r.ok){let m='';try{m=(await r.json()).msg||''}catch(e){}throw Object.assign(new Error('HTTP '+r.status+(m?' · '+m:'')),{http:r.status})}
+   const j=await r.json();S.ri=i;log('REST',host(REST[i]),true,Math.round(performance.now()-t0)+' ms');return j}
+  catch(e){clearTimeout(to);const msg=e.name==='AbortError'?'หมดเวลา 7 วินาที':e.http?e.message:'เบราว์เซอร์เชื่อมต่อไม่ได้ (เครือข่ายหรือส่วนขยายบล็อก)';
+   log('REST',host(REST[i]),false,msg);last=e;if(e.http===400)throw e}}
+ throw last}
+function parse(k){const c=[],v=[];for(const x of k){const o=+x[1],cl=+x[4];c.push({time:Math.floor(x[0]/1000),open:o,high:+x[2],low:+x[3],close:cl});v.push({time:Math.floor(x[0]/1000),value:+x[5],color:cl>=o?'#26a69a66':'#ef535066'})}return{c,v}}
+function decimals(k){let m=0;for(const x of k.slice(-60)){const s=String(x[4]).replace(/0+$/,'');const d=s.includes('.')?s.split('.')[1].length:0;if(d>m)m=d}const last=+k[k.length-1][4];return Math.min(8,Math.max(m,last>=1?2:4))}
+function reason(e){if(e.http===400)return['ไม่พบสัญลักษณ์นี้','ตรวจชื่อคู่เหรียญให้ถูกต้อง เช่น BTCUSDT ETHUSDT'];
+ if(e.http===451||e.http===403)return['Binance ไม่ให้เข้าจากพื้นที่หรือเครือข่ายนี้','ลองเปลี่ยนเครือข่าย (Wi-Fi ↔ เน็ตมือถือ) หรือปิด VPN แล้วกดลองใหม่'];
+ if(e.http===429||e.http===418)return['เรียกถี่เกินไป Binance จำกัดชั่วคราว','รอสักครู่แล้วกดลองใหม่'];
+ return['ต่อ Binance ไม่ได้',(e.message||'')+' — ลองสลับ Wi-Fi/เน็ตมือถือ หรือปิดตัวบล็อกโฆษณาของเบราว์เซอร์ แล้วกดลองใหม่'] }
 
-function toast(m){const t=$('toast');t.textContent=m;t.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>t.style.opacity=0,2000)}
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-
-/* ---------- indicators ---------- */
-const P=(t,v)=>({time:t,value:+v.toFixed(5)});
-function ema(d,n){const k=2/(n+1);let p=d[0].close;return d.map((x,i)=>{p=i?x.close*k+p*(1-k):x.close;return P(x.time,p)})}
-function bb(d,n,m){const u=[],l=[],mid=[];d.forEach((x,i)=>{if(i<n-1)return;const s=d.slice(i-n+1,i+1),a=s.reduce((q,c)=>q+c.close,0)/n,sd=Math.sqrt(s.reduce((q,c)=>q+(c.close-a)**2,0)/n);u.push(P(x.time,a+m*sd));l.push(P(x.time,a-m*sd));mid.push(P(x.time,a))});return{u,l,mid}}
-function hl(d,n){const h=[],l=[],m=[];d.forEach((x,i)=>{const s=d.slice(Math.max(0,i-n+1),i+1),H=Math.max(...s.map(q=>q.high)),L=Math.min(...s.map(q=>q.low));h.push(P(x.time,H));l.push(P(x.time,L));m.push(P(x.time,(H+L)/2))});return{h,l,m}}
-function supertrend(d,per=10,mul=3){const tr=d.map((x,i)=>i?Math.max(x.high-x.low,Math.abs(x.high-d[i-1].close),Math.abs(x.low-d[i-1].close)):x.high-x.low);let a=tr[0],fu=0,fl=0,dir=1;return d.map((x,i)=>{a=i<per?tr.slice(0,i+1).reduce((p,q)=>p+q,0)/(i+1):(a*(per-1)+tr[i])/per;const m=(x.high+x.low)/2,bu=m+mul*a,bl=m-mul*a;if(!i){fu=bu;fl=bl}else{fu=(bu<fu||d[i-1].close>fu)?bu:fu;fl=(bl>fl||d[i-1].close<fl)?bl:fl;if(dir<0&&x.close>fu)dir=1;else if(dir>0&&x.close<fl)dir=-1}return P(x.time,dir>0?fl:fu)})}
-const PRE={
- ema921:{t:'EMA 9/21',e:'เส้น EMA 9 และ 21',pine:'//@version=5\nindicator("EMA 9/21", overlay=true)\nplot(ta.ema(close,9),"EMA 9",color=#38bdf8)\nplot(ta.ema(close,21),"EMA 21",color=#f59e0b)',run:d=>({lines:[{n:'EMA 9',c:'#38bdf8',w:2,d:ema(d,9)},{n:'EMA 21',c:'#f59e0b',w:2,d:ema(d,21)}]})},
- ema2050:{t:'EMA 20/50 + สัญญาณ',e:'EMA 20/50 พร้อมจุดตัด BUY/SELL',pine:'//@version=5\nindicator("EMA 20/50 Cross", overlay=true)\ne1=ta.ema(close,20)\ne2=ta.ema(close,50)\nplot(e1,color=#2962ff)\nplot(e2,color=#f59e0b)\nplotshape(ta.crossover(e1,e2),"BUY",shape.triangleup,location.belowbar)\nplotshape(ta.crossunder(e1,e2),"SELL",shape.triangledown,location.abovebar)',run:d=>{const a=ema(d,20),b=ema(d,50),m=[];for(let i=1;i<d.length;i++){const u=a[i].value-b[i].value,p=a[i-1].value-b[i-1].value;if(p<=0&&u>0)m.push({time:d[i].time,position:'belowBar',color:'#089981',shape:'arrowUp',text:'BUY'});if(p>=0&&u<0)m.push({time:d[i].time,position:'aboveBar',color:'#f23645',shape:'arrowDown',text:'SELL'})}return{lines:[{n:'EMA 20',c:'#2962ff',w:2,d:a},{n:'EMA 50',c:'#f59e0b',w:2,d:b}],markers:m}}},
- bb:{t:'Bollinger Bands 20,2',e:'กรอบบน กลาง ล่าง',pine:'//@version=5\nindicator("BB", overlay=true)\n[m,u,l]=ta.bb(close,20,2)\nplot(u,"Upper")\nplot(m,"Basis")\nplot(l,"Lower")',run:d=>{const b=bb(d,20,2);return{lines:[{n:'BB Upper',c:'#3b82f6',w:1,d:b.u},{n:'BB Mid',c:'#64748b',w:1,d:b.mid},{n:'BB Lower',c:'#3b82f6',w:1,d:b.l}]}}},
- don:{t:'Donchian 20',e:'กรอบ High/Low 20 แท่ง',pine:'//@version=5\nindicator("Donchian 20", overlay=true)\nplot(ta.highest(high,20))\nplot(ta.lowest(low,20))',run:d=>{const x=hl(d,20);return{lines:[{n:'Upper',c:'#38bdf8',w:2,d:x.h},{n:'Mid',c:'#64748b',w:1,d:x.m},{n:'Lower',c:'#f59e0b',w:2,d:x.l}]}}},
- st:{t:'SuperTrend (10,3)',e:'Trailing stop จาก ATR 10 x 3',pine:'//@version=5\nindicator("SuperTrend", overlay=true)\n[st,dir]=ta.supertrend(3.0,10)\nplot(st,color=dir<0?#089981:#f23645)',run:d=>({lines:[{n:'SuperTrend',c:'#089981',w:2,d:supertrend(d)}]})},
- smc:{t:'SMC (Donchian 25)',e:'Premium / EQ 50% / Discount',pine:'//@version=5\nindicator("SMC-lite", overlay=true)\nh=ta.highest(high,25)\nl=ta.lowest(low,25)\nplot(h)\nplot((h+l)/2)\nplot(l)',run:d=>{const x=hl(d,25);return{lines:[{n:'Premium',c:'#f23645',w:2,d:x.h},{n:'EQ 50%',c:'#a855f7',w:1,d:x.m},{n:'Discount',c:'#089981',w:2,d:x.l}]}}},
- liq:{t:'Liquidity BSL/SSL',e:'High/Low 40 แท่ง',pine:'//@version=5\nindicator("Liquidity", overlay=true)\nplot(ta.highest(high,40))\nplot(ta.lowest(low,40))',run:d=>{const x=hl(d,40);return{lines:[{n:'BSL',c:'#38bdf8',w:2,d:x.h},{n:'Mid',c:'#64748b',w:1,d:x.m},{n:'SSL',c:'#f59e0b',w:2,d:x.l}]}}},
- rib:{t:'Trend Ribbon',e:'EMA 8/13/21/34/55',pine:'//@version=5\nindicator("Ribbon", overlay=true)\nplot(ta.ema(close,8))\nplot(ta.ema(close,13))\nplot(ta.ema(close,21))\nplot(ta.ema(close,34))\nplot(ta.ema(close,55))',run:d=>({lines:[[8,'#38bdf8'],[13,'#2962ff'],[21,'#8b5cf6'],[34,'#ec4899'],[55,'#f59e0b']].map(([n,c])=>({n:'EMA '+n,c,w:n%2?1:2,d:ema(d,n)}))})}
-};
-function mockAi(p){const s=p.toLowerCase();
- if(/buy|sell|สัญญาณ|20\/50/.test(s))return'ema2050';
- if(/supertrend/.test(s))return'st';
- if(/donchian/.test(s))return'don';
- if(/bollinger|bb/.test(s))return'bb';
- if(/smc/.test(s))return'smc';if(/liquidity|bsl/.test(s))return'liq';if(/ribbon/.test(s))return'rib';
- return'ema921'}
-
-/* ---------- data ---------- */
-function mock(sym,tf,n=200){const c=CFG[sym],st=TF[tf],now=Math.floor(Date.now()/1000),a=now-now%st,o=[];let p=c.b;
- for(let i=n-1;i>=0;i--){const dr=Math.sin(i*.14)*c.v*.35,op=p,cl=Math.max(c.v,op+(Math.random()-.49)*c.v+dr),h=Math.max(op,cl)+Math.random()*c.v*.7,l=Math.min(op,cl)-Math.random()*c.v*.7;
-  o.push({time:a-i*st,open:+op.toFixed(c.d),high:+h.toFixed(c.d),low:+l.toFixed(c.d),close:+cl.toFixed(c.d)});p=cl}return o}
-function rsi(c,n=14){if(c.length<=n)return[];let g=0,l=0;for(let i=1;i<=n;i++){const d=c[i].close-c[i-1].close;d>=0?g+=d:l-=d}let ag=g/n,al=l/n;const f=()=>+(100-100/(1+(al===0?100:ag/al))).toFixed(2),o=[{time:c[n].time,value:f()}];
- for(let i=n+1;i<c.length;i++){const d=c[i].close-c[i-1].close;ag=(ag*(n-1)+Math.max(d,0))/n;al=(al*(n-1)+Math.max(-d,0))/n;o.push({time:c[i].time,value:f()})}return o}
-
-/* ---------- chart ---------- */
+/* ---------- กราฟ ---------- */
 function init(){
- const opt={autoSize:true,layout:{background:{type:'solid',color:'#131722'},textColor:'#9ca3af',fontSize:10},grid:{vertLines:{color:'#1e222d'},horzLines:{color:'#1e222d'}},rightPriceScale:{borderColor:'#2a2e39'},handleScroll:{pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false,mouseWheel:true},handleScale:{pinch:true,mouseWheel:true,axisPressedMouseMove:{time:true,price:true},axisDoubleClickReset:{time:true,price:true}},kineticScroll:{touch:true,mouse:false}};
- chart=LightweightCharts.createChart($('mc'),{...opt,timeScale:{visible:false,borderColor:'#2a2e39'}});
- cs=chart.addCandlestickSeries({upColor:'#089981',downColor:'#f23645',borderVisible:false,wickUpColor:'#089981',wickDownColor:'#f23645'});
- ls=chart.addLineSeries({color:'#2962ff',lineWidth:2,visible:false});
- {const el=$('mc');let py=null,px=0;
-  const axisW=()=>{try{return chart.priceScale('right').width()||56}catch(e){return 56}};
-  el.addEventListener('touchstart',e=>{if(e.touches.length!==1){py=null;return}const t=e.touches[0],r=el.getBoundingClientRect();if(t.clientX>r.right-axisW()-4){py=null;return}py=t.clientY;px=t.clientX},{passive:true});
-  el.addEventListener('touchmove',e=>{if(py===null||e.touches.length!==1)return;const t=e.touches[0],dy=t.clientY-py,dx=t.clientX-px;py=t.clientY;px=t.clientX;if(Math.abs(dy)<=Math.abs(dx)*1.5)return;S.zm=Math.max(-0.08,Math.min(0.36,S.zm+dy*0.0012*DIR));applyMargins()},{passive:true});
-  el.addEventListener('touchend',()=>{py=null});
-  el.addEventListener('dblclick',()=>{S.zm=0;applyMargins();toast('รีเซ็ตสเกลแล้ว')});}
- rchart=LightweightCharts.createChart($('rc'),{...opt,timeScale:{borderColor:'#2a2e39',timeVisible:true}});
- rs=rchart.addLineSeries({color:'#a855f7',lineWidth:2});
- let lock=false;
- const sync=(a,b)=>a.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(lock||!r)return;lock=true;b.timeScale().setVisibleLogicalRange(r);lock=false});
- sync(chart,rchart);sync(rchart,chart);
+ const fmtT=t=>{const d=new Date(t*1000);return `${p2(d.getDate())} ${d.toLocaleString('en-GB',{month:'short'})} ${String(d.getFullYear()).slice(2)}  ${p2(d.getHours())}:${p2(d.getMinutes())}`};
+ chart=LightweightCharts.createChart($('chart'),{autoSize:true,
+  layout:{background:{type:'solid',color:'#131722'},textColor:'#9ca3af',fontSize:11},
+  grid:{vertLines:{color:'#1b1f2b'},horzLines:{color:'#1b1f2b'}},
+  crosshair:{mode:LightweightCharts.CrosshairMode.Normal},
+  rightPriceScale:{borderColor:'#2a2e39'},
+  timeScale:{borderColor:'#2a2e39',timeVisible:true,secondsVisible:false,rightOffset:6,
+   tickMarkFormatter:(t,type)=>{const d=new Date(t*1000);return type===0?String(d.getFullYear()):type===1?d.toLocaleString('en-GB',{month:'short'}):type===2?String(d.getDate()):p2(d.getHours())+':'+p2(d.getMinutes())}},
+  localization:{timeFormatter:fmtT}});
+ cs=chart.addCandlestickSeries({upColor:'#26a69a',downColor:'#ef5350',borderVisible:false,wickUpColor:'#26a69a',wickDownColor:'#ef5350'});
+ vs=chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'',lastValueVisible:false,priceLineVisible:false});
+ vs.priceScale().applyOptions({scaleMargins:{top:0.82,bottom:0}});
+ chart.subscribeCrosshairMove(p=>{const d=p.seriesData&&p.seriesData.get(cs);legend(d||S.data[S.data.length-1])});
+ chart.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(r&&r.from<15&&S.data.length&&!S.loading&&!S.noMore&&Date.now()>S.cool)older()});
 }
-function legend(){const l=S.c[S.c.length-1],p=S.c[S.c.length-2]||l,d=CFG[S.sym].d,up=l.close>=p.close,f=v=>v.toFixed(d);
- $('ttl').textContent=`${S.sym} · ${S.tf}`;$('fs').textContent=`${S.sym} · ${S.tf}`;
- $('ohlc').innerHTML=`O ${f(l.open)} H ${f(l.high)} L ${f(l.low)} C <b style="color:${up?'#089981':'#f23645'}">${f(l.close)}</b> ${(l.close-p.close>=0?'+':'')}${f(l.close-p.close)}`}
-function legs(){const el=$('legs');el.innerHTML='';
- S.inds.forEach(i=>{const v=i.d.length?i.d[i.d.length-1].value:'';const r=document.createElement('div');r.className='chip';r.style.opacity=i.vis?1:.5;
-  r.innerHTML=`<i style="background:${i.c}"></i>${esc(i.n)} <b style="color:${i.c}">${v}</b><button data-a="t" data-id="${i.id}">👁</button><button data-a="x" data-id="${i.id}">✕</button>`;el.appendChild(r)});
- if(S.mk.length){const r=document.createElement('div');r.className='chip';r.innerHTML=`Signals (${S.mk.length}) <button data-a="ms">✕</button>`;el.appendChild(r)}}
-function draw(){cs.setData(S.c);ls.setData(S.c.map(c=>({time:c.time,value:c.close})));
- if(S.rsiOn){const r=rsi(S.c);rs.setData(r);if(r.length)$('rv').textContent=r[r.length-1].value.toFixed(2)}
- legend();applyInd();showRecent()}
-const DIR=1; // 1 = นิ้วลากลง แท่งเล็กลง / นิ้วลากขึ้น แท่งใหญ่ขึ้น  (เปลี่ยนเป็น -1 เพื่อกลับทิศ)
-function applyMargins(){if(!chart)return;const m=Math.max(0.02,Math.min(0.46,0.10+S.zm));chart.priceScale('right').applyOptions({autoScale:true,scaleMargins:{top:m,bottom:m}})}
-function showRecent(){const n=S.c.length;if(!n)return;chart.timeScale().setVisibleLogicalRange({from:Math.max(0,n-70),to:n+6});chart.priceScale('right').applyOptions({autoScale:true})}
-function applyInd(){if(!S.c.length)return;if(S.run){render(S.run(S.c))}else if(S.code){const g=++S.gen;runWorker(S.code,S.c).then(o=>{if(g===S.gen)render(o)}).catch(e=>toast('โค้ด AI ผิดพลาด: '+String(e.message||e).slice(0,60)))}}
-function cleanMk(m,ok){return(Array.isArray(m)?m:[]).filter(x=>x&&ok.has(x.time)).sort((a,b)=>a.time-b.time).map(x=>({time:x.time,position:x.position==='aboveBar'?'aboveBar':'belowBar',color:/^#[0-9a-fA-F]{3,8}$/.test(x.color)?x.color:'#089981',shape:['arrowUp','arrowDown','circle','square'].includes(x.shape)?x.shape:'arrowUp',text:String(x.text||'').slice(0,12)}))}
-function render(o){const keep=new Set(),ok=new Set(S.c.map(c=>c.time));
- const norm=L=>{if(!L)return null;const d=L.d||L.data;if(!Array.isArray(d))return null;const seen=new Set(),pts=d.filter(p=>p&&typeof p.time==='number'&&Number.isFinite(p.value)&&ok.has(p.time)&&!seen.has(p.time)&&seen.add(p.time)).sort((a,b)=>a.time-b.time);if(!pts.length)return null;const col=String(L.c||L.color||'');return{n:String(L.n||L.name||'Line').slice(0,40),c:/^#[0-9a-fA-F]{3,8}$/.test(col)?col:'#2962ff',w:Math.min(4,Math.max(1,+(L.w||L.width)||2)),d:pts}};
- (Array.isArray(o.lines)?o.lines:[]).map(norm).filter(Boolean).forEach(L=>{keep.add(L.n);let it=S.inds.find(i=>i.n===L.n);
-  if(!it){const s=chart.addLineSeries({color:L.c,lineWidth:L.w||2,priceLineVisible:false,lastValueVisible:false});it={id:'i'+Math.random().toString(36).slice(2),n:L.n,c:L.c,s,vis:true,d:[]};S.inds.push(it)}
-  it.d=L.d;it.s.setData(L.d)});
- S.inds=S.inds.filter(i=>{if(keep.has(i.n))return true;chart.removeSeries(i.s);return false});
- S.mk=cleanMk(o.markers,ok);cs.setMarkers(S.fx?S.mk:[]);legs()}
-function clearAll(n){S.inds.forEach(i=>chart.removeSeries(i.s));S.inds=[];S.mk=[];S.run=null;S.code=null;cs.setMarkers([]);legs();if(n)toast('ล้างทั้งหมดแล้ว')}
-function setFeed(t,l){const f=$('feed');f.className='pill '+(l?'liv':'sim');f.textContent=t}
+function legend(c){if(!c){$('lg').innerHTML='';return}const f=v=>v.toLocaleString('en-US',{minimumFractionDigits:S.dec,maximumFractionDigits:S.dec}),up=c.close>=c.open,col=up?'#26a69a':'#ef5350',ch=c.open?((c.close-c.open)/c.open*100):0;
+ $('lg').innerHTML=`<b>${S.sym}</b> · ${S.tf}<br>O ${f(c.open)} H ${f(c.high)} L ${f(c.low)} C <span style="color:${col}">${f(c.close)}</span> <span style="color:${col}">${ch>=0?'+':''}${ch.toFixed(2)}%</span>`}
+function setSt(s){S.state=s;const el=$('st'),sp=el.querySelector('span');el.className='pill '+(s==='live'?'live':s==='error'?'err':'');
+ sp.textContent=s==='live'?'LIVE':s==='error'?'ต่อไม่ได้':s==='reconnecting'?'เชื่อมต่อใหม่…':'กำลังเชื่อมต่อ'}
+function msg(t,p,retry=true){$('mt').textContent=t;$('mp').textContent=p||'';$('retry').style.display=retry?'':'none';$('mdiag').style.display=retry?'':'none';$('msg').classList.add('o')}
+function hideMsg(){$('msg').classList.remove('o')}
+/* ---------- โหลดข้อมูล ---------- */
+function stopWs(){S.wsGen++;S.wsOpen=false;if(S.ws){try{S.ws.close()}catch(e){}S.ws=null}}
+async function load(){const tok=++S.tok;stopWs();S.data=[];S.vol=[];S.noMore=false;S.loading=false;S.err='';cs.setData([]);vs.setData([]);legend(null);setSt('connecting');msg('กำลังโหลดข้อมูลจาก Binance…','',false);
+ try{const k=await rest(`/api/v3/klines?symbol=${S.sym}&interval=${IV[S.tf]}&limit=1000`);if(tok!==S.tok)return;
+  if(!Array.isArray(k)||!k.length)throw new Error('ไม่มีข้อมูล');
+  const {c,v}=parse(k);S.dec=decimals(k);S.data=c;S.vol=v;cs.applyOptions({priceFormat:{type:'price',precision:S.dec,minMove:+Math.pow(10,-S.dec).toFixed(S.dec)}});
+  cs.setData(c);vs.setData(v);const n=c.length;chart.timeScale().setVisibleLogicalRange({from:Math.max(0,n-110),to:n+6});legend(c[n-1]);hideMsg();connectWs(tok,0,false)}
+ catch(e){if(tok!==S.tok)return;const [t,p]=reason(e);S.err=t;setSt('error');msg(t,p)}}
+async function older(){S.loading=true;const tok=S.tok,first=S.data[0].time;
+ try{const k=await rest(`/api/v3/klines?symbol=${S.sym}&interval=${IV[S.tf]}&limit=1000&endTime=${first*1000-1}`);if(tok!==S.tok)return;
+  if(!k.length){S.noMore=true;return}const {c,v}=parse(k),r=chart.timeScale().getVisibleLogicalRange();
+  S.data=c.concat(S.data);S.vol=v.concat(S.vol);cs.setData(S.data);vs.setData(S.vol);if(r)chart.timeScale().setVisibleLogicalRange({from:r.from+c.length,to:r.to+c.length});if(k.length<1000)S.noMore=true}
+ catch(e){S.cool=Date.now()+4000}finally{S.loading=false}}
+function applyCandle(c,v){const L=S.data[S.data.length-1];if(!L||c.time<L.time)return false;
+ if(c.time===L.time){S.data[S.data.length-1]=c;S.vol[S.vol.length-1]=v}else{S.data.push(c);S.vol.push(v)}cs.update(c);vs.update(v);return true}
+function tick(k){const o=+k.o,cl=+k.c,c={time:Math.floor(k.t/1000),open:o,high:+k.h,low:+k.l,close:cl};
+ if(applyCandle(c,{time:c.time,value:+k.v,color:cl>=o?'#26a69a66':'#ef535066'}))legend(c)}
+async function gapFill(tok){try{const k=await rest(`/api/v3/klines?symbol=${S.sym}&interval=${IV[S.tf]}&limit=500`);if(tok!==S.tok)return;const {c,v}=parse(k);c.forEach((x,i)=>applyCandle(x,v[i]));legend(S.data[S.data.length-1])}catch(e){}}
 
-/* ---------- live sim ---------- */
-function startSim(){clearInterval(live);const c=CFG[S.sym],st=TF[S.tf];
- live=setInterval(()=>{if(S.rep)return;const last=S.c[S.c.length-1],now=Math.floor(Date.now()/1000),bt=now-now%st,dl=(Math.random()-.5)*c.v*.25;let k;
-  if(bt>last.time){const o=last.close,cl=+Math.max(c.v,o+dl).toFixed(c.d);k={time:bt,open:o,high:Math.max(o,cl),low:Math.min(o,cl),close:cl};S.c.push(k);if(S.c.length>300)S.c.shift()}
-  else{const cl=+Math.max(c.v,last.close+dl).toFixed(c.d);k={...last,high:Math.max(last.high,cl),low:Math.min(last.low,cl),close:cl};S.c[S.c.length-1]=k}
-  cs.update(k);ls.update({time:k.time,value:k.close});legend();
-  if(S.rsiOn){const r=rsi(S.c);if(r.length){rs.update(r[r.length-1]);$('rv').textContent=r[r.length-1].value.toFixed(2)}}
-  if((S.run||S.code)&&bt>last.time)applyInd()},1500)}
+/* ---------- Binance WebSocket (สลับโฮสต์ + ต่อใหม่เอง) ---------- */
+function connectWs(tok,att,re){if(tok!==S.tok)return;const gen=++S.wsGen,i=(S.wi+att)%WSH.length,url=`${WSH[i]}/ws/${S.sym.toLowerCase()}@kline_${IV[S.tf]}`,t0=performance.now();
+ let w;try{w=new WebSocket(url)}catch(e){log('WS',host(WSH[i]),false,'สร้างการเชื่อมต่อไม่ได้');return setTimeout(()=>connectWs(tok,att+1,re),1500)}
+ S.ws=w;let opened=false;S.wsOpen=false;
+ const to=setTimeout(()=>{if(!opened){log('WS',host(WSH[i]),false,'ต่อไม่ติดใน 6 วินาที');try{w.close()}catch(e){}}},6000);
+ w.onopen=()=>{if(gen!==S.wsGen)return;opened=true;clearTimeout(to);S.wsOpen=true;S.wi=i;S.msgs=0;S.lastMsg=Date.now();log('WS',host(WSH[i]),true,'เปิดแล้ว '+Math.round(performance.now()-t0)+' ms');setSt('live');if(re)gapFill(tok)};
+ w.onmessage=e=>{if(gen!==S.wsGen)return;S.lastMsg=Date.now();S.msgs++;let k;try{k=JSON.parse(e.data).k}catch(x){return}if(k)tick(k)};
+ w.onerror=()=>{};
+ w.onclose=()=>{clearTimeout(to);if(gen!==S.wsGen)return;const healthy=opened&&(S.msgs>0||performance.now()-t0>5000);S.wsOpen=false;
+  log('WS',host(WSH[i]),false,opened?(healthy?'หลุด':'เปิดแล้วถูกตัดทันที'):'เชื่อมต่อไม่ได้');setSt('reconnecting');
+  const d=Math.min(10000,700*Math.pow(2,Math.min(healthy?0:att,4)));setTimeout(()=>{if(gen===S.wsGen&&tok===S.tok)connectWs(tok,healthy?0:att+1,true)},d)}}
+function revive(){if(!S.data.length)return;if(!S.wsOpen||Date.now()-S.lastMsg>90000){S.wsGen++;if(S.ws){try{S.ws.close()}catch(e){}}connectWs(S.tok,0,true)}}
+setInterval(()=>{if(S.wsOpen&&Date.now()-S.lastMsg>90000)revive()},10000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revive()});
+addEventListener('online',()=>{if(S.state==='error')load();else revive()});
+/* ---------- UI ---------- */
+function save(){LS.s('kuro_chart',JSON.stringify({sym:S.sym,tf:S.tf}))}
+function tfRender(){$('tfs').innerHTML=TFS.map(([l])=>`<button data-tf="${l}"${l===S.tf?' class="on"':''}>${l}</button>`).join('');$('sym').textContent=S.sym+' ▾'}
+function setSym(s){s=String(s).toUpperCase().replace(/[^A-Z0-9]/g,'');if(s.length<5||s.length>20)return toast('ชื่อสัญลักษณ์ไม่ถูกต้อง');S.sym=s;save();tfRender();closeSheets();load()}
+function symList(){const q=$('q').value.toUpperCase().replace(/[^A-Z0-9]/g,'');const l=POP.filter(([s,n])=>!q||s.includes(q)||n.toUpperCase().includes(q));
+ $('sl').innerHTML=l.map(([s,n])=>`<button data-s="${s}">${s}<small>${n}</small></button>`).join('')+(q.length>=5&&!POP.some(([s])=>s===q)?`<button data-s="${q}">ใช้ ${q}<small>พิมพ์เอง</small></button>`:'')||'<div style="color:#9ca3af;padding:8px">พิมพ์ชื่อคู่เหรียญแล้วเลือก เช่น BTCUSDT</div>'}
+function closeSheets(){document.querySelectorAll('.sheet').forEach(x=>x.classList.remove('o'))}
+function report(){const ago=S.lastMsg?Math.round((Date.now()-S.lastMsg)/1000)+' วินาทีที่แล้ว':'ยังไม่มี';
+ const L=['KURO CHART · รายงานการเชื่อมต่อ',new Date().toLocaleString(),`สัญลักษณ์ ${S.sym} · ${S.tf} · สถานะ ${S.state}${S.err?' ('+S.err+')':''}`,`WebSocket: ${S.wsOpen?'เปิดอยู่':'ปิด'} · ข้อความที่ได้รับ ${S.msgs} · ล่าสุด ${ago}`,`แท่งเทียนในหน่วยความจำ: ${S.data.length}`,'','ประวัติการเชื่อมต่อ (ล่าสุดอยู่ล่าง):'];
+ DG.forEach(d=>L.push(`${new Date(d.t).toLocaleTimeString()} ${d.kind.padEnd(4)} ${d.ok?'OK ':'ผิดพลาด'} ${d.h} — ${d.note}`));return L.join('\n')}
+function dgRender(){const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+ $('dg').innerHTML=report().split('\n').map(l=>/ OK /.test(l)?`<span class="ok">${esc(l)}</span>`:/ ผิดพลาด /.test(l)?`<span class="no">${esc(l)}</span>`:esc(l)).join('\n')}
+function copy(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('คัดลอกรายงานแล้ว'),()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('คัดลอกรายงานแล้ว')}catch(e){toast('คัดลอกไม่ได้ ลองจับข้อความแล้วคัดลอกเอง')}a.remove()})}
+let dgT;function openDg(){closeSheets();dgRender();$('dgSheet').classList.add('o');clearInterval(dgT);dgT=setInterval(()=>{if($('dgSheet').classList.contains('o'))dgRender();else clearInterval(dgT)},1000)}
+
+init();tfRender();
+$('tfs').onclick=e=>{const b=e.target.closest('[data-tf]');if(!b||b.dataset.tf===S.tf)return;S.tf=b.dataset.tf;save();tfRender();load()};
+$('sym').onclick=()=>{$('q').value='';symList();$('symSheet').classList.add('o');setTimeout(()=>$('q').focus(),50)};
+$('q').oninput=symList;$('q').onkeydown=e=>{if(e.key==='Enter')setSym($('q').value)};
+$('sl').onclick=e=>{const b=e.target.closest('[data-s]');if(b)setSym(b.dataset.s)};
+document.querySelectorAll('.sheet').forEach(sh=>sh.onclick=e=>{if(e.target===sh||e.target.closest('[data-close]'))sh.classList.remove('o')});
+$('st').onclick=openDg;$('mdiag').onclick=openDg;$('retry').onclick=load;$('dgRetry').onclick=()=>{closeSheets();load()};$('dgCopy').onclick=()=>copy(report());
+load();
+</script>
+</body>
+</html>  ￼Enter
